@@ -1,0 +1,94 @@
+name: Sync upstream main
+
+# Keeps this fork's main branch and the fork branches behind open PRs
+# up to date with the upstream repository's main branch.
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream-main
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_REPO: yetone/alma
+  UPSTREAM_BRANCH: main
+
+jobs:
+  sync-main:
+    name: Merge upstream main into fork main
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Merge upstream main
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git remote add upstream "https://github.com/${UPSTREAM_REPO}.git"
+          git fetch --no-tags upstream "${UPSTREAM_BRANCH}"
+          if git merge-base --is-ancestor "upstream/${UPSTREAM_BRANCH}" HEAD; then
+            echo "main already contains upstream/${UPSTREAM_BRANCH}"
+            exit 0
+          fi
+          git merge -m "chore: sync upstream main [skip ci]" "upstream/${UPSTREAM_BRANCH}"
+          git push origin "HEAD:refs/heads/main"
+
+  sync-pr-branches:
+    name: Merge upstream main into open PR branches
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Merge upstream main into open PR branches
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORK_OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git remote add upstream "https://github.com/${UPSTREAM_REPO}.git"
+          git fetch --no-tags upstream "${UPSTREAM_BRANCH}"
+          git fetch --no-tags origin
+
+          # Open PRs in the upstream repo whose head branch lives in this fork.
+          gh pr list --repo "${UPSTREAM_REPO}" --state open --limit 100 \
+            --json number,headRefName,headRepositoryOwner,isCrossRepository \
+            | jq -r --arg owner "${FORK_OWNER}" \
+              '.[] | select(.isCrossRepository and ((.headRepositoryOwner.login // "") | ascii_downcase) == ($owner | ascii_downcase)) | "\(.number) \(.headRefName)"' \
+            > prs.txt
+          echo "PR branches to check:"
+          cat prs.txt
+
+          while read -r number branch; do
+            [ -z "${number:-}" ] && continue
+            [ "${branch}" = "main" ] && continue
+            echo "::group::PR #${number} (${branch})"
+            if ! git show-ref --verify --quiet "refs/remotes/origin/${branch}"; then
+              echo "branch not found on fork; skipping"
+            elif git merge-base --is-ancestor "upstream/${UPSTREAM_BRANCH}" "origin/${branch}"; then
+              echo "already contains upstream/${UPSTREAM_BRANCH}"
+            else
+              git checkout -B "${branch}" "origin/${branch}"
+              if git merge -m "Merge upstream main into ${branch}" "upstream/${UPSTREAM_BRANCH}"; then
+                git push origin "HEAD:refs/heads/${branch}"
+              else
+                echo "::warning::PR #${number}: merge conflict with upstream/${UPSTREAM_BRANCH}; resolve locally"
+                git merge --abort || true
+              fi
+              git checkout --detach HEAD
+            fi
+            echo "::endgroup::"
+          done < prs.txt
