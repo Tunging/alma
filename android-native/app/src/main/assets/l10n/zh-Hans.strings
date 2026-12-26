@@ -781,6 +781,7 @@
 "File" = "文件";
 "Wrap to Phone" = "按手机宽度换行";
 "Original Width" = "原始宽度";
+"Original request: %@" = "原始需求：%@";
 "Shrink to Fit" = "缩小以适应";
 "Backtick" = "反引号";
 "Sort Chats" = "对话排序";
@@ -1304,6 +1305,7 @@
 "Virtual display" = "虚拟显示器";
 "Privacy screen" = "隐私屏";
 "Turned off at the computer" = "已在电脑上关闭";
+"This computer couldn’t turn on the privacy screen" = "这台电脑没能打开隐私屏";
 "Larger text" = "大字";
 "More space" = "更多空间";
 "Remote screen" = "远程屏幕";

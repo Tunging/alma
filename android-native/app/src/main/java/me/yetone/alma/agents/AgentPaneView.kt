@@ -1399,9 +1399,9 @@ private fun AgentChatView(
             val keyboardCrowds = WindowInsets.isImeVisible && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
             Column(Modifier.foldedAway(find.open, folded), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             AnimatedVisibility(model.queued.isNotEmpty(), enter = floatUpEnter(), exit = floatUpExit()) {
-                AgentQueuedStack(model.queued, if (pane.agent == "claude") ({
-                    runCatching { agents.sendKeys(pane, AgentQueued.sendNowKeys) }.onFailure { Haptics.notify(Haptics.Notify.Error) }
-                }) else null)
+                AgentQueuedStack(model.queued, AgentQueued.sendNowKeys(pane.agent, model.queued)?.let { keys -> {
+                    runCatching { agents.sendKeys(pane, keys) }.onFailure { Haptics.notify(Haptics.Notify.Error) }
+                } })
             }
             var lastTodoPlan by remember(pane.id) { mutableStateOf(plan) }
             if (plan != null) lastTodoPlan = plan
@@ -1565,7 +1565,7 @@ private fun AgentChatView(
 
         // A send's words, on their way from the field to their bubble:
         // over the composer too, which they leave from.
-        SendFlightLayer(model.flight, SendFlightBubble(14.dp, 10.dp, Theme.Radius.bubble, Theme.Bubble.user)) { words ->
+        SendFlightLayer(model.flight, SendFlightBubble(14.dp, 10.dp, Theme.Radius.bubble, Theme.Bubble.user)) { words, _ ->
             LinkedText(words, IosFont.message, Theme.Bubble.userText)
         }
     }

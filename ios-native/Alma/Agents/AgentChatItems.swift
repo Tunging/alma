@@ -27,7 +27,7 @@ struct AgentChatItemView: View, Equatable {
                 if let ask = tool.askPart { AnsweredQuestionCard(part: ask) } else { AgentToolCard(tool: tool) }
             }
         case .notice: NoticeView(item: item)
-        case .recap: RecapView(text: item.text ?? "")
+        case .recap: RecapView(text: item.text ?? "", ask: item.ask)
         case .teammate: TeammateView(item: item)
         }
     }
@@ -562,7 +562,7 @@ private struct AssistantText: View {
         } } preview: {
             MessagePreview(text: text, user: false)
         }
-        .sheet(isPresented: $selecting) { SelectTextSheet(text: text, onQuote: (id.isEmpty ? nil : quote).map { quote in { s in
+        .apartSheet(isPresented: $selecting, size: .tall, inRow: true) { SelectTextSheet(text: text, onQuote: (id.isEmpty ? nil : quote).map { quote in { s in
             // The context from the occurrence selected, in the text as the sheet showed it.
             let shown = SelectableText.styled(text).string
             if let cite = Cite(quoting: s.text, in: shown, selected: s.range, messageId: id, threadId: paneID ?? "") {
@@ -676,7 +676,7 @@ private struct UserBubble: View {
                         } } preview: {
                             MessagePreview(text: text, user: true)
                         }
-                        .sheet(isPresented: $selecting) {
+                        .apartSheet(isPresented: $selecting, size: .tall, inRow: true) {
                             SelectTextSheet(text: bodyText, onQuote: (item.id.hasPrefix("sending-") ? nil : quote).map { quote in { s in
                                 let shown = SelectableText.styled(bodyText).string
                                 if let c = Cite(quoting: s.text, in: shown, selected: s.range, messageId: item.id, threadId: paneID ?? "") {
@@ -741,8 +741,8 @@ private struct BoardContextFold: View {
 /// composer the way Claude Code shows them under its prompt.
 struct AgentQueuedStack: View {
     let queued: [HerdrQueuedMessage]
-    /// Claude Code's send-now key: what waits goes in at the agent's next
-    /// step rather than after its turn (Discord: xy). nil for other agents.
+    /// The agent's send-now key: what waits goes in at its next step rather
+    /// than after its turn (Discord: xy). nil for an agent without one.
     var sendNow: (() async -> Void)? = nil
     @State private var sending = false
 
@@ -1316,12 +1316,21 @@ private struct CommandRerunLine: View {
 /// Claude Code's recap of an idle session: where things stand and what's next.
 private struct RecapView: View {
     let text: String
+    /// What the user first asked: someone back after days may not remember.
+    var ask: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Label("Recap", systemImage: "clock.arrow.circlepath")
                 .font(.caption.weight(.medium))
                 .foregroundStyle(Theme.Text.secondary)
+            if let ask {
+                Text("Original request: \(ask)")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.Text.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, 2)
+            }
             MarkdownText(text: text.trimmingCharacters(in: .whitespacesAndNewlines))
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -1781,7 +1790,7 @@ struct AgentTurnFooter: View {
         .font(.caption)
         .foregroundStyle(Theme.Text.tertiary)
         .padding(.top, -6)
-        .sheet(isPresented: $showingChanges) { AgentTurnChangesSheet(changes: AgentTurnChanges.of(end.edits)) }
+        .apartSheet(isPresented: $showingChanges, size: .half, inRow: true) { AgentTurnChangesSheet(changes: AgentTurnChanges.of(end.edits)) }
     }
 
     static func duration(_ t: TimeInterval) -> String {

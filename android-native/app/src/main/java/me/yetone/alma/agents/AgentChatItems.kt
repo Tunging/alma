@@ -80,7 +80,7 @@ fun AgentChatItemView(item: HerdrChatItem, run: Int = 1) {
             if (ask != null) me.yetone.alma.chat.AnsweredQuestionCard(ask) else AgentToolCard(tool)
         }
         HerdrChatItem.Kind.Notice -> NoticeView(item, run)
-        HerdrChatItem.Kind.Recap -> RecapView(item.text ?: "")
+        HerdrChatItem.Kind.Recap -> RecapView(item.text ?: "", item.ask)
         HerdrChatItem.Kind.Teammate -> TeammateView(item)
     }
 }
@@ -786,8 +786,8 @@ internal fun BoardContextFold(context: String, initiallyOpen: Boolean = false) {
 @Composable
 fun AgentQueuedStack(
     queued: List<HerdrQueuedMessage>,
-    /** Claude Code's send-now key: what waits goes in at the agent's next
-     *  step rather than after its turn (Discord: xy). null for other agents. */
+    /** The agent's send-now key: what waits goes in at its next step rather
+     *  than after its turn (Discord: xy). null for an agent without one. */
     sendNow: (suspend () -> Unit)? = null,
 ) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -861,7 +861,13 @@ fun AgentQueuedStack(
 object AgentQueued {
     /** Claude Code's send-now key (ctrl+x ctrl+s): the queued messages go in
      *  at the agent's next step instead of after its turn. Not a stop. */
-    val sendNowKeys = listOf("ctrl+x", "ctrl+s")
+    val claudeKeys = listOf("ctrl+x", "ctrl+s")
+
+    /** The keys that have the agent take the queued messages now, null when it
+     *  has none (Discord: xiaoyumuxi, for agy). */
+    fun sendNowKeys(agent: String?, queued: List<HerdrQueuedMessage>): List<String>? =
+        if (agent == "claude") claudeKeys else queued.firstOrNull { it.sendKeys.isNotEmpty() }?.sendKeys
+
     private val pasted = Regex("</?pasted_content[^>]*>")
 
     /** Bracketed-paste prompts come back from Claude Code wrapped in
@@ -1347,9 +1353,10 @@ private fun CommandRerunLine(command: SlashCommand, run: Int, time: java.time.In
     }
 }
 
-/** Claude Code's recap of an idle session: where things stand and what's next. */
+/** A recap of an idle session: what the user first asked (when Alma made it;
+ *  someone back after days may not remember), where things stand and what's next. */
 @Composable
-private fun RecapView(text: String) {
+private fun RecapView(text: String, ask: String?) {
     Column(
         Modifier.fillMaxWidth()
             .background(Theme.Surface.code, RoundedCornerShape(14.dp))
@@ -1360,6 +1367,7 @@ private fun RecapView(text: String) {
             Sym("clock.arrow.circlepath", IosFont.caption.medium, Theme.Text.secondary)
             T("Recap", IosFont.caption.medium, Theme.Text.secondary)
         }
+        if (ask != null) T("Original request: $ask", IosFont.subheadline, Theme.Text.secondary, Modifier.padding(bottom = 2.dp))
         MarkdownText(text.trim())
     }
 }

@@ -519,6 +519,7 @@
             "resumeHint": "この中断地点から新しい実行をやり直します。",
             "resumeFailed": "中断されたタスクの再開に失敗しました",
             "noOutput": "出力なし",
+            "noOutputYet": "まだ出力はありません",
             "statusCompletedNoOutput": "タスクは完了しました（テキスト出力なし）",
             "statusFailedNoDetail": "タスクは失敗しました（エラー詳細なし）",
             "statusNotFound": "タスクが見つかりません（クリーンアップされた可能性があります）",
@@ -1608,7 +1609,7 @@
                 },
                 "progressArchived": "アーカイブ済み: {{exact}} 完全 · {{expired}} 期限切れ · {{similarity}} 近似 · {{llm}} LLM",
                 "dedupAcrossUserIds": "ユーザーネームスペース横断の重複削除",
-                "dedupAcrossUserIdsDesc": "オンの場合、異なるチャンネルブリッジ（Slack、Discord など）からの同一メモリは 1 件に統合されます。各ネームスペースで独立したコピーが必要な共有マルチユーザー環境ではオフにしてください。",
+                "dedupAcrossUserIdsDesc": "オンの場合、チャンネル（Telegram、Discord など）で覚えた内容は、あなたに同じメモリがすでにあれば重複して残しません。同じ人の複数アカウントも 1 件だけ残します。別々の人のメモリはそれぞれ残ります。",
                 "exportSnapshot": "メモリスナップショットをエクスポート",
                 "exporting": "エクスポート中…",
                 "exportFailed": "エクスポート失敗",
@@ -6875,6 +6876,7 @@
             "allRead": "すべて既読です",
             "workingSection": "作業中",
             "settled": "完了",
+            "newWorkspaceOn": "{{name}} に新しいワークスペースを作成",
             "groupByWorkspace": "ワークスペースでまとめる",
             "groupByStatus": "状態でまとめる",
             "wsStyle": "ワークスペースの表示",
@@ -7379,6 +7381,7 @@
             "sentWhileWorking": "作業中に送信",
             "quote": "引用",
             "recap": "振り返り",
+            "recapAsk": "元の依頼：{{ask}}",
             "teammateMessage": "@{{name}} からのメッセージ",
             "thinking": "思考",
             "thought": "思考済み",
@@ -8166,7 +8169,10 @@
             "title": "確認",
             "raise": "予算を追加",
             "end": "ここまで",
-            "onceMore": "もう一度"
+            "onceMore": "もう一度",
+            "own": "自分の言葉で答える…",
+            "other": "その他…",
+            "close": "チャットで回答済み"
         },
         "feed": {
             "more": "以前の {{n}} 件",
@@ -8221,6 +8227,7 @@
             "open": "戦場を開く",
             "round": "ラウンド {{n}}/{{of}}",
             "asks": "確認 {{n}}",
+            "member": "{{name}} が確認待ち",
             "commander": "指揮官"
         },
         "dock": {

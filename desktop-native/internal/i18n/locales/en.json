@@ -520,6 +520,7 @@
             "resumeHint": "Starts a fresh retry from this interruption point.",
             "resumeFailed": "Failed to resume the interrupted task",
             "noOutput": "No output",
+            "noOutputYet": "Nothing written yet",
             "statusCompletedNoOutput": "Task completed with no text output",
             "statusFailedNoDetail": "Task failed with no error details",
             "statusNotFound": "Task not found — it may have been cleaned up",
@@ -1508,7 +1509,7 @@
                 },
                 "progressArchived": "Archived so far: {{exact}} exact · {{expired}} expired · {{similarity}} near-dup · {{llm}} LLM-merged",
                 "dedupAcrossUserIds": "Dedup across user namespaces",
-                "dedupAcrossUserIdsDesc": "When on, identical memories from different channel bridges (Slack, Discord, etc.) collapse into one. Turn off in shared multi-user setups where each namespace must keep its own copy.",
+                "dedupAcrossUserIdsDesc": "When on, a memory learned from a chat channel (Telegram, Discord, etc.) goes if you already have the same one, and one person's accounts keep a single copy. Different people always keep their own.",
                 "exportSnapshot": "Export memory snapshot",
                 "exporting": "Exporting…",
                 "exportFailed": "Export failed",
@@ -6939,6 +6940,7 @@
             "allRead": "All caught up",
             "workingSection": "Working",
             "settled": "Settled",
+            "newWorkspaceOn": "New workspace on {{name}}",
             "groupByWorkspace": "Group by workspace",
             "groupByStatus": "Group by status",
             "wsStyle": "Workspace style",
@@ -7444,6 +7446,7 @@
             "sentWhileWorking": "Sent while working",
             "quote": "Quote",
             "recap": "Recap",
+            "recapAsk": "Original request: {{ask}}",
             "teammateMessage": "Message from @{{name}}",
             "thinking": "Thinking",
             "thought": "Thought",
@@ -8239,7 +8242,10 @@
             "title": "asks",
             "raise": "Raise the budget",
             "end": "End here",
-            "onceMore": "Once more"
+            "onceMore": "Once more",
+            "own": "Answer in your own words…",
+            "other": "Other…",
+            "close": "Already answered in the chat"
         },
         "feed": {
             "more": "{{n}} earlier",
@@ -8294,6 +8300,7 @@
             "open": "Open the battle",
             "round": "Round {{n}}/{{of}}",
             "asks": "{{n}} asking",
+            "member": "{{name}} asks",
             "commander": "Commander"
         },
         "dock": {
