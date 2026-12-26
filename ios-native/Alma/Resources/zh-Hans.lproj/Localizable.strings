@@ -588,7 +588,6 @@
 "Start" = "开始";
 "Start %@ in" = "启动 %@ 于";
 "Start herdr" = "启动 herdr";
-"Start one below." = "在下方开始一个吧。";
 "Starting %@…" = "正在启动 %@…";
 "Starting herdr…" = "正在启动 herdr…";
 "Starting…" = "正在启动…";
@@ -782,6 +781,7 @@
 "File" = "文件";
 "Wrap to Phone" = "按手机宽度换行";
 "Original Width" = "原始宽度";
+"Original request: %@" = "原始需求：%@";
 "Shrink to Fit" = "缩小以适应";
 "Backtick" = "反引号";
 "Sort Chats" = "对话排序";
@@ -1351,7 +1351,8 @@
 "Drag, select" = "拖动、选择";
 "Tap, then touch again and slide" = "轻点一下，再按下并滑动";
 "Hold, then lift" = "按住后松开";
-"Pinch, then slide two fingers" = "双指捏合，再双指滑动";
+"Slide one finger, or two when zoomed in" = "单指滑动，放大后用双指";
+"Pinch, then slide one finger to look around" = "双指捏合，再单指移动画面";
 "Fingers act where they land. The hand button switches to a mouse." = "手指点在哪里就操作哪里。点手形按钮可切换为鼠标。";
 "No update is ready on the computer." = "电脑上还没有可安装的更新。";
 "The update isn't downloaded on the computer yet." = "电脑上的更新还没下载完。";
@@ -1510,6 +1511,7 @@
 "Virtual display" = "虚拟显示器";
 "Privacy screen" = "隐私屏";
 "Turned off at the computer" = "已在电脑上关闭";
+"This computer couldn’t turn on the privacy screen" = "这台电脑没能打开隐私屏";
 "Remote screen" = "远程屏幕";
 "Display size" = "显示器大小";
 "Larger text" = "大字";
@@ -1956,6 +1958,10 @@
 "legion.minutes" = "约 %lld 分钟";
 "legion.open" = "查看战况";
 "legion.openConversation" = "打开对话";
+"legion.toConfirm" = "待确认";
+"legion.ask.own" = "用你自己的话回答…";
+"legion.ask.other" = "其他…";
+"legion.ask.close" = "已在对话里回答过";
 "legion.pause" = "暂停";
 "legion.resume" = "继续";
 "legion.go" = "开战";
@@ -2476,3 +2482,9 @@
 "The connection may be slow. Try again." = "网络可能比较慢，请重试。";
 "This computer isn't supported yet" = "暂不支持这台电脑";
 "Something the installer needs is missing" = "缺少安装所需的组件";
+
+/* The chat list: what a chat waits for, and the faces on top. */
+"Your approval" = "等你批准";
+"Your answer" = "等你回答";
+"Draft" = "草稿";
+"New Bot or Room" = "新建机器人或房间";

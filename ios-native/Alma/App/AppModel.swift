@@ -122,9 +122,24 @@ final class AppModel {
     /// reads it, and the settings are read anew all the time
     /// (postmortem/331, 371).
     private(set) var folding = ActivityFolding()
-    private(set) var models: [ModelInfo] = []
+    private(set) var models: [ModelInfo] = [] {
+        didSet { modelNames = nil }
+    }
+    /// What the composer's model button says for each model, worked out once
+    /// per list: the button is drawn again with every letter typed, and each
+    /// time the whole list was read for its name (postmortem/605).
+    @ObservationIgnored private var modelNames: [String: ModelPickerView.ButtonName]?
     private(set) var threads: [ChatThread] = []
     private(set) var generatingIds: Set<String> = []
+
+    func modelName(_ id: String) -> ModelPickerView.ButtonName? {
+        // Asked first, so whoever draws the name hears of a new list.
+        let models = models
+        if let modelNames { return modelNames[id] }
+        let names = ModelPickerView.buttonNames(models)
+        modelNames = names
+        return names[id]
+    }
     /// Chats compacting right now, open here or not; see
     /// `CompactionHeal.note(_:_:in:)`. No view reads it.
     @ObservationIgnored private var compactingIds: Set<String> = []
@@ -228,7 +243,7 @@ final class AppModel {
     /// A thread a tapped notification wants opened; the list consumes it.
     var requestedThreadId: String?
     /// Bumped when a chat's New Replies dots go back to the list, which
-    /// then scrolls to New Replies (ThreadsView.repliesAnchor).
+    /// then scrolls to the first chat that waits or has a new reply.
     var revealRepliesTick = 0
     /// What a shortcut (Siri, the Action Button) asked for; ThreadsView
     /// opens the page and hands the composer its part (AlmaIntents.swift).
@@ -2988,6 +3003,10 @@ enum ThreadWaitingKind: Sendable, Equatable {
 extension AppModel {
     func devSeedUnseen(_ unseen: [String: Date]) {
         unseenReplies = unseen
+    }
+
+    func devSeedApprovals(_ threadIds: [String]) {
+        pendingApprovals = threadIds.compactMap { PendingApproval(["requestId": .string("dev-\($0)"), "threadId": .string($0), "title": "Run a command"]) }
     }
 
     func devSeedSettings(_ json: JSONValue) {

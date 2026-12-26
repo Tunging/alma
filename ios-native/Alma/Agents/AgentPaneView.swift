@@ -1633,13 +1633,13 @@ private struct AgentChatView: View {
             guard !Task.isCancelled, !turnWorking, !HerdrChatItem.busy(model.items) else { return }
             await model.makeRecap(backend)
         }
-        .sheet(item: $goalSheet) { request in
+        .apartSheet(item: $goalSheet, size: .half) { request in
             GoalSheet(agents: agents, pane: pane, draft: request.draft) { command in
                 goalCommand = ComposerCommand(text: command)
                 agents.ongoingChanged(pane: pane.id)
             }
         }
-        .sheet(isPresented: $scheduleShown) {
+        .apartSheet(isPresented: $scheduleShown, size: .half) {
             AgentScheduledSendSheet(agents: agents, pane: pane, current: pane.scheduledSend)
         }
         #if DEBUG
@@ -1668,9 +1668,11 @@ private struct AgentChatView: View {
                 }
                 VStack(spacing: 8) {
                     if !model.queued.isEmpty {
-                        AgentQueuedStack(queued: model.queued, sendNow: pane.agent == "claude" ? { [agents, pane] in
-                            do { try await agents.sendKeys(pane, HerdrQueue.sendNowKeys) } catch { Haptics.notify(.error) }
-                        } : nil).transition(.floatUp)
+                        AgentQueuedStack(queued: model.queued, sendNow: HerdrQueue.sendNowKeys(pane.agent, model.queued).map { keys in
+                            { [agents, pane] in
+                                do { try await agents.sendKeys(pane, keys) } catch { Haptics.notify(.error) }
+                            }
+                        }).transition(.floatUp)
                     }
                     // With the keyboard up the composer has the room: the
                     // strips wait under it (X: @Orz_C).
@@ -1795,8 +1797,8 @@ private struct AgentChatView: View {
                 .animation(Lead.enter, value: pane.scheduledSend)
                 .onChange(of: subagents.isEmpty) { _, empty in if empty { subagentsShown = false } }
                 .onChange(of: showsWorking) { _, now in if !now { bubblesOpened = false } }
-                .pageSheet(item: $openSubagent) { AgentSubagentSheet(paneID: pane.id, tool: $0) }
-                .pageSheet(isPresented: Binding { bubbles != nil } set: { if !$0 { bubbles = nil } }) {
+                .pageSheet(item: $openSubagent, size: .half) { AgentSubagentSheet(paneID: pane.id, tool: $0) }
+                .pageSheet(isPresented: Binding { bubbles != nil } set: { if !$0 { bubbles = nil } }, size: .tall) {
                     BubbleWrapSheet(agentName: pane.agentName, status: pane.agentStatus, working: showsWorking,
                                     needsYou: asking && answered == nil,
                                     activity: statusLine?.text ?? activity, start: bubbles ?? .now)
@@ -3252,7 +3254,7 @@ private struct AgentSnoozeRecoveryBar: View {
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.Text.secondary.opacity(0.18), lineWidth: 0.5))
             .padding(.horizontal, Theme.Spacing.gutter)
-            .sheet(isPresented: $pickingModel) {
+            .apartSheet(isPresented: $pickingModel, size: switchPickerState.map { AgentModelSheet.size($0) } ?? .half) {
                 if let state = switchPickerState { AgentModelSheet(state: state, onModel: switchModelAndContinue) }
             }
             .task(id: (pane.agent ?? "") + "\u{0}" + (pane.cwd ?? "")) {
@@ -3920,12 +3922,13 @@ private struct AgentPromptBanner: View {
         .sensoryFeedback(trigger: prompt?.question) { _, new in new == nil ? nil : .warning }
         // Coming in with its question already read, it never changes from nil.
         .onAppear { if prompt != nil { Haptics.notify(.warning) } }
-        .sheet(isPresented: $showScreen) {
+        .apartSheet(isPresented: $showScreen, size: .half) {
             NavigationStack {
                 ScrollView(.vertical) {
                     TerminalText(raw: screen).padding()
                 }
                 .defaultScrollAnchor(.bottom)
+                .clearOnGlass()
                 .navigationTitle("Screen")
                 .navigationBarTitleDisplayMode(.inline)
             }
@@ -4870,7 +4873,7 @@ struct AgentComposer: View, Equatable {
         .animation(Motion.snappy, value: error)
         .animation(Motion.snappy, value: notice)
         .photosPicker(isPresented: $choosingPhotos, selection: $picks, maxSelectionCount: 6, matching: .any(of: [.images, .videos]))
-        .sheet(isPresented: $scheduling) {
+        .apartSheet(isPresented: $scheduling, size: .half) {
             AgentScheduledSendSheet(agents: agents, pane: pane, current: pane.scheduledSend,
                                     draft: text.trimmingCharacters(in: .whitespacesAndNewlines)) {
                 text = ""
