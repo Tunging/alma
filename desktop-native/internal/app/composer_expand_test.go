@@ -462,3 +462,96 @@ func TestComposerExpandShots(t *testing.T) {
 		expandShot(t, tt, "expand-"+th+"-4home")
 	}
 }
+
+// TestComposerExpandTabPickerOpen: with the "/" picker open, Tab moves the
+// picker's selection and does not write a tab into the draft.
+func TestComposerExpandTabPickerOpen(t *testing.T) {
+	a, tt := expandApp(t, 1200, 800, "")
+	expandOpen(t, tt, alField)
+	tt.Type("/")
+	expandSettle(tt)
+	s := a.cmp.slash
+	if s == nil || !s.p.open || len(s.items) < 2 {
+		t.Fatalf("slash picker not open: %+v", s)
+	}
+	before := s.sel
+	tt.Key(0, ui.KeyTab)
+	tt.Frame()
+	if a.draft["t1"] != "/" {
+		t.Errorf("Tab wrote into the draft: %q", a.draft["t1"])
+	}
+	if s.sel == before {
+		t.Errorf("Tab left the picker selection at %d", s.sel)
+	}
+}
+
+// TestHdcExpandTabTwiceOnBlock: after Tab indents a selection, the
+// selection stays, so a second Tab indents the block again.
+func TestHdcExpandTabTwiceOnBlock(t *testing.T) {
+	_, d, tt := hdcExpandRig(t, theme.Light(), "working", 760, 700)
+	label := "Message " + herdr.ChatPane{Agent: "claude"}.AgentName()
+	d.text = "a\nb"
+	expandSettle(tt)
+	expandOpen(t, tt, label)
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Frame()
+	tt.Key(0, ui.KeyTab)
+	tt.Frame()
+	if d.text != "\ta\n\tb" {
+		t.Fatalf("first Tab: draft %q", d.text)
+	}
+	tt.Key(0, ui.KeyTab)
+	tt.Frame()
+	if d.text != "\t\ta\n\t\tb" {
+		t.Fatalf("second Tab: draft %q", d.text)
+	}
+}
+
+// TestHdcExpandTabGhost: an empty opened agent composer still accepts the
+// ghost suggestion with Tab.
+func TestHdcExpandTabGhost(t *testing.T) {
+	t.Setenv("ALMA_NATIVE_PREFS", filepath.Join(t.TempDir(), "prefs.json"))
+	a := New()
+	t.Cleanup(a.Close)
+	p := theme.Light()
+	s := &hdcState{panes: map[string]*hdcPaneSt{}, drafts: map[string]*hdcDraft{}}
+	ps := &hdcPaneSt{key: "h:p1", sel: &hdcSel{Pane: herdr.ChatPane{ID: "p1", Agent: "claude", AgentStatus: "idle"}}}
+	ps.suggestion = "Run the tests"
+	tt := ui.NewTester(func(c *ui.Context) {
+		ui.Column(c).Fill().Background(p.Background).Padding(24).Children(func() {
+			ui.Box(c.Key("above")).Grow(1)
+			a.hdcComposer(c, p, s, ps, herdr.ChatState{})
+		})
+	}, 640, 400)
+	d := s.draft(ps.key)
+	d.focus = true
+	a.cmpSetExpanded(cmpExpandHdc(ps.key), true)
+	for i := 0; i < 4; i++ {
+		tt.Frame()
+	}
+	tt.Key(0, ui.KeyTab)
+	tt.Frame()
+	if d.text != "Run the tests" {
+		t.Fatalf("Tab left the draft %q", d.text)
+	}
+}
+
+// TestHdcExpandTabUndo: undoing an indent takes back only the indent, not
+// the text typed before it.
+func TestHdcExpandTabUndo(t *testing.T) {
+	_, d, tt := hdcExpandRig(t, theme.Light(), "working", 760, 700)
+	label := "Message " + herdr.ChatPane{Agent: "claude"}.AgentName()
+	tt.Type("ab")
+	expandSettle(tt)
+	expandOpen(t, tt, label)
+	tt.Key(0, ui.KeyTab)
+	tt.Frame()
+	if d.text != "ab\t" {
+		t.Fatalf("Tab: draft %q", d.text)
+	}
+	tt.Key(ui.Cmd, ui.KeyZ)
+	tt.Frame()
+	if d.text != "ab" {
+		t.Fatalf("undo took back the typing too: %q", d.text)
+	}
+}

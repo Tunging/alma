@@ -73,9 +73,10 @@ type hdcDraft struct {
 	closedAt string
 	pop      cmpHover
 
-	marks cmpMarks // links and commands drawn as one piece (cmp_marks.go)
-	caret int      // set the caret here next frame; -1: leave it
-	focus bool
+	marks    cmpMarks // links and commands drawn as one piece (cmp_marks.go)
+	caret    int      // set the caret here next frame; -1: leave it
+	caretEnd int      // with caret: the end of the selection it starts; 0: a caret only
+	focus    bool
 
 	// cites: the passages Quote or Reply put over the text, in order
 	// (hdc_cite.go); citesShown, the last of them, while they fold away.
@@ -757,16 +758,6 @@ func (a *App) hdcComposer(c *ui.Context, p *theme.Palette, s *hdcState, ps *hdcP
 						d.text, d.caret = s, utf8.RuneCountInString(s)
 						return true
 					}
-					if k.Key == ui.KeyTab && k.Mods&^(ui.Shift) == 0 && expanded && !commandsOpen {
-						if s, ns, ne, ok := cmpIndentText(k.Text(), st, en, k.Mods&ui.Shift != 0); ok {
-							k.SetText(s)
-							d.text, d.caret = s, ns
-							if ne != ns {
-								ta.SetTextSelection(ns, ne)
-							}
-							return true
-						}
-					}
 					if commandsOpen {
 						n := len(matches)
 						switch {
@@ -791,6 +782,13 @@ func (a *App) hdcComposer(c *ui.Context, p *theme.Palette, s *hdcState, ps *hdcP
 						k.SetText(ghost)
 						d.text, d.caret = ghost, utf8.RuneCountInString(ghost)
 						return true
+					}
+					if k.Key == ui.KeyTab && k.Mods&^(ui.Shift) == 0 && expanded && !commandsOpen {
+						if s, ns, ne, ok := cmpIndentText(k.Text(), st, en, k.Mods&ui.Shift != 0); ok {
+							k.SetTextStep(s, ns, ne) // composer_indent.go; its own undo step
+							d.text, d.caret, d.caretEnd = s, ns, ne
+							return true
+						}
 					}
 					if k.Key == ui.KeyEscape && k.Mods == 0 && d.edit != "" && !d.sending { // hdc_resend.go: Esc leaves the edit
 						hdcCancelEdit(d)
@@ -824,8 +822,8 @@ func (a *App) hdcComposer(c *ui.Context, p *theme.Palette, s *hdcState, ps *hdcP
 				})
 			w3Field(ta) // w3_retro.go: the sunken field, as Alma's composer
 			if d.caret >= 0 {
-				ta.SetTextSelection(d.caret, d.caret)
-				d.caret = -1
+				ta.SetTextSelection(d.caret, max(d.caret, d.caretEnd))
+				d.caret, d.caretEnd = -1, 0
 			}
 			d.hdcMarks(c, ta, p, builtins, mSigil) // cmp_marks.go
 			if ta.Focused() && d.edit != "" {

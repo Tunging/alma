@@ -1074,11 +1074,8 @@ func (a *App) hdsLazyComposer(c *ui.Context, p *theme.Palette, sel hdsSel, cr *h
 					st, en := k.Selection()
 					if k.Key == ui.KeyTab && k.Mods&^(ui.Shift) == 0 && expanded && !commandsOpen {
 						if s, ns, ne, ok := cmpIndentText(k.Text(), st, en, k.Mods&ui.Shift != 0); ok {
-							k.SetText(s)
-							d.text, d.caret = s, ns
-							if ne != ns {
-								ta.SetTextSelection(ns, ne)
-							}
+							k.SetTextStep(s, ns, ne) // composer_indent.go; its own undo step
+							d.text, d.caret, d.caretEnd = s, ns, ne
 							return true
 						}
 					}
@@ -1104,8 +1101,8 @@ func (a *App) hdsLazyComposer(c *ui.Context, p *theme.Palette, sel hdsSel, cr *h
 				})
 			w3Field(ta)
 			if d.caret >= 0 {
-				ta.SetTextSelection(d.caret, d.caret)
-				d.caret = -1
+				ta.SetTextSelection(d.caret, max(d.caret, d.caretEnd))
+				d.caret, d.caretEnd = -1, 0
 			}
 			if cr.typing = ta.Focused(); cr.typing {
 				_, cr.caret = ta.TextSelection()
