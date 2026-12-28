@@ -555,3 +555,47 @@ func TestHdcExpandTabUndo(t *testing.T) {
 		t.Fatalf("undo took back the typing too: %q", d.text)
 	}
 }
+
+// TestHdcExpandEnterIndentUndo: undo after Enter's auto-indent takes back
+// only the new line, not the text typed before it.
+func TestHdcExpandEnterIndentUndo(t *testing.T) {
+	_, d, tt := hdcExpandRig(t, theme.Light(), "working", 760, 700)
+	label := "Message " + herdr.ChatPane{Agent: "claude"}.AgentName()
+	tt.Type("\tfoo")
+	expandSettle(tt)
+	expandOpen(t, tt, label)
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if d.text != "\tfoo\n\t" {
+		t.Fatalf("Enter: draft %q", d.text)
+	}
+	tt.Key(ui.Cmd, ui.KeyZ)
+	tt.Frame()
+	if d.text != "\tfoo" {
+		t.Fatalf("undo took back more than the new line: %q", d.text)
+	}
+}
+
+// TestComposerExpandEnterIndentUndo: the same in Alma's composer, for both
+// a carried indent and a Markdown list continuation.
+func TestComposerExpandEnterIndentUndo(t *testing.T) {
+	for _, tc := range []struct{ typed, after string }{
+		{"\tfoo", "\tfoo\n\t"},
+		{"- one", "- one\n- "},
+	} {
+		a, tt := expandApp(t, 1200, 800, "")
+		expandOpen(t, tt, alField)
+		tt.Type(tc.typed)
+		expandSettle(tt)
+		tt.Key(0, ui.KeyEnter)
+		tt.Frame()
+		if a.draft["t1"] != tc.after {
+			t.Fatalf("Enter on %q: draft %q", tc.typed, a.draft["t1"])
+		}
+		tt.Key(ui.Cmd, ui.KeyZ)
+		tt.Frame()
+		if a.draft["t1"] != tc.typed {
+			t.Fatalf("undo after Enter on %q: draft %q", tc.typed, a.draft["t1"])
+		}
+	}
+}

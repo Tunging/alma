@@ -808,13 +808,13 @@ func (a *App) hdcComposer(c *ui.Context, p *theme.Palette, s *hdcState, ps *hdcP
 					if k.Key == ui.KeyEnter && (k.Mods == ui.Shift || expanded && k.Mods == 0) {
 						st, en := k.Selection()
 						if s, at, ok := cmpMarkdownListEnter(k.Text(), st, en); ok { // composer_mdlist.go (X: @JonahFu)
-							k.SetText(s)
-							d.text, d.caret = s, at
+							k.SetTextStep(s, at, at) // its own undo step
+							d.text, d.caret, d.caretEnd = s, at, 0
 							return true
 						}
 						if s, at, ok := cmpNewlineIndent(k.Text(), st, en); ok { // composer_indent.go: keep the line's indent
-							k.SetText(s)
-							d.text, d.caret = s, at
+							k.SetTextStep(s, at, at) // its own undo step
+							d.text, d.caret, d.caretEnd = s, at, 0
 							return true
 						}
 					}
