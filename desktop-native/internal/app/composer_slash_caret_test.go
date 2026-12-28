@@ -1,6 +1,9 @@
 package app
 
-import "testing"
+import (
+	"testing"
+	"unicode/utf8"
+)
 
 // A "/" typed at a line's start or between words opens the picker for the
 // word before the caret, not for the end of the whole draft (Discord:
@@ -93,6 +96,48 @@ func TestCmpSlashPromptSelectsItsBlank(t *testing.T) {
 	for _, it := range []cmpSlashItem{{kind: cmpSlashPrompt, content: "Translate:"}, {kind: cmpSlashSkill, content: "{{x}}"}} {
 		if _, _, ok := cmpPromptSlotAt(it, "Translate: {{x}} ", 17); ok {
 			t.Fatalf("%+v selected a blank", it)
+		}
+	}
+}
+
+// A pick keeps the lines before the trigger: the newline and the
+// indentation of the line it sits on stay, and the skill lands there.
+func TestCmpSlashPickKeepsLines(t *testing.T) {
+	a := New()
+	t.Cleanup(a.Close)
+	a.cmp.skills = map[string]*cmpSel{}
+	no := func(string) bool { t.Fatal("sent"); return true }
+	skill := cmpSlashItem{kind: cmpSlashSkill, id: "s1", name: "plan-mode"}
+	cases := []struct{ in, want string }{
+		{"\tfoo\n\t/", "\tfoo\n\t<plan-mode> "},
+		{"\tfoo\n\t/plan", "\tfoo\n\t<plan-mode> "},
+		{"line one\n/plan", "line one\n<plan-mode> "},
+		{"intro /plan", "intro <plan-mode> "},
+		{"/plan", "<plan-mode> "},
+	}
+	for _, c := range cases {
+		got, at := a.cmpSlashPick("t1", skill, c.in, utf8.RuneCountInString(c.in), no)
+		if got != c.want || at != utf8.RuneCountInString(c.want) {
+			t.Errorf("pick on %q = %q caret %d, want %q caret %d", c.in, got, at, c.want, utf8.RuneCountInString(c.want))
+		}
+	}
+}
+
+// Picking the same skill again removes its token and keeps the lines.
+func TestCmpSlashDropSkillKeepsLines(t *testing.T) {
+	a := New()
+	t.Cleanup(a.Close)
+	a.cmp.skills = map[string]*cmpSel{}
+	no := func(string) bool { t.Fatal("sent"); return true }
+	skill := cmpSlashItem{kind: cmpSlashSkill, id: "s1", name: "plan-mode"}
+	for _, c := range []struct{ in, want string }{
+		{"\tfoo\n\t<plan-mode> /plan", "\tfoo\n"},
+		{"foo <plan-mode> /plan", "foo"},
+		{"\tfoo\n\tbar <plan-mode> /plan", "\tfoo\n\tbar"},
+	} {
+		got, _ := a.cmpSlashPick("t1", skill, c.in, utf8.RuneCountInString(c.in), no)
+		if got != c.want {
+			t.Errorf("drop on %q = %q, want %q", c.in, got, c.want)
 		}
 	}
 }

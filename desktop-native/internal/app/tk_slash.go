@@ -121,11 +121,11 @@ func (a *App) tkSlashPick(it cmpSlashItem, base string, submit func(string) bool
 			if base == "" {
 				return "/" + it.name + " ", true
 			}
-			return base + " /" + it.name + " ", true
+			return cmpSlashJoin(base, "/"+it.name+" "), true
 		}
 		t := "/" + it.name
 		if base != "" {
-			t = base + " " + t
+			t = cmpSlashJoin(base, t)
 		}
 		if submit(t) {
 			return "", true

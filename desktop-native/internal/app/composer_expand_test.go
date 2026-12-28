@@ -599,3 +599,25 @@ func TestComposerExpandEnterIndentUndo(t *testing.T) {
 		}
 	}
 }
+
+// TestComposerExpandSlashSkillKeepsIndent: after Enter auto-indents a line,
+// a skill picked from the "/" picker lands on that line; the newline and
+// indent before it stay.
+func TestComposerExpandSlashSkillKeepsIndent(t *testing.T) {
+	a, tt := expandApp(t, 1200, 800, "")
+	a.cmp.skillList = []api.SKSkill{{ID: "s1", Name: "plan-mode", Enabled: true}}
+	expandOpen(t, tt, alField)
+	tt.Type("\tfoo")
+	tt.Frame()
+	tt.Key(0, ui.KeyEnter)
+	tt.Type("/plan")
+	expandSettle(tt)
+	if a.cmp.slash == nil || !a.cmp.slash.p.open {
+		t.Fatalf("slash picker not open")
+	}
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if got := a.draft["t1"]; got != "\tfoo\n\t<plan-mode> " {
+		t.Errorf("draft %q", got)
+	}
+}
