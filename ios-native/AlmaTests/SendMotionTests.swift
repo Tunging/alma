@@ -168,6 +168,85 @@ final class SendMotionTests: XCTestCase {
         XCTAssertTrue(model.sentAs.isEmpty)
     }
 
+    /// Edit: what waits stays on the page until its words are here, and the
+    /// queue, said once more by a Mac that lags, doesn't bring it back.
+    func testTakenBackItStaysUntilTheWordsAreHere() async throws {
+        let (model, backend) = await open()
+        let two: [HerdrQueuedMessage] = [.init(id: "q1", text: "One", editable: true), .init(id: "q2", text: "Two", editable: true)]
+        backend.queue(two, in: "p3")
+        await wait { model.queued.count == 2 }
+        XCTAssertTrue(HerdrQueue.canEdit(model.queued))
+        model.takeBack()
+        backend.queue([], in: "p3")
+        try? await Task.sleep(for: .milliseconds(900))
+        XCTAssertEqual(model.waiting.map(\.id), ["q1", "q2"], "nowhere else yet")
+        model.tookBack(true)
+        XCTAssertTrue(model.waiting.isEmpty)
+
+        backend.queue([two[1]], in: "p3")
+        await wait { !model.queued.isEmpty }
+        model.takeBack()
+        model.tookBack(true)
+        XCTAssertTrue(model.waiting.isEmpty, "the Mac still has it waiting")
+        backend.queue([two[1]], in: "p3")
+        try? await Task.sleep(for: .milliseconds(100))
+        XCTAssertTrue(model.waiting.isEmpty)
+        // Sent again as it was, it waits again.
+        backend.queue([], in: "p3")
+        backend.queue([.init(id: "q3", text: "Two", editable: true)], in: "p3")
+        await wait { !model.waiting.isEmpty }
+        XCTAssertEqual(model.waiting.map(\.id), ["q3"])
+    }
+
+    /// The agent took it in meanwhile: it goes as it always does.
+    func testNotTakenBackTheQueueIsAsTheMacSays() async throws {
+        let (model, backend) = await open()
+        backend.queue([.init(id: "q1", text: "One", editable: true)], in: "p3")
+        await wait { !model.queued.isEmpty }
+        model.takeBack()
+        backend.queue([], in: "p3")
+        try? await Task.sleep(for: .milliseconds(100))
+        model.tookBack(false)
+        backend.say(user("u9", "One"), in: "p3", end: 5000)
+        await wait { model.items.last?.id == "u9" }
+        XCTAssertTrue(model.waiting.isEmpty)
+        XCTAssertEqual(rows(model).last?.id, "q1")
+    }
+
+    func testWhatTheComputerAnswersToEdit() async throws {
+        XCTAssertFalse(HerdrQueue.canEdit([]))
+        XCTAssertFalse(HerdrQueue.canEdit([.init(id: "a", text: "a", editable: true), .init(id: "b", text: "b")]), "they come back together")
+        XCTAssertEqual(HerdrQueuedMessage(["id": "a", "text": "a", "editable": true])?.editable, true)
+        XCTAssertEqual(HerdrQueuedMessage(["id": "a", "text": "a"])?.editable, false, "an older Mac")
+
+        XCTAssertEqual(try HerdrQueue.taken(status: 200, json: ["ok": true, "text": "a\nb", "attachments": ["/d/uploads/1.png"]]),
+                       .init(text: "a\nb", files: ["/d/uploads/1.png"]))
+        XCTAssertThrowsError(try HerdrQueue.taken(status: 200, json: ["error": ["code": "queue_empty", "message": "x"]])) {
+            XCTAssertEqual(($0 as? HerdrQueue.Failure)?.taken, true)
+        }
+        XCTAssertThrowsError(try HerdrQueue.taken(status: 200, json: ["error": ["code": "queue_kept", "message": "it kept it"]])) {
+            XCTAssertEqual($0 as? HerdrQueue.Failure, .init(message: "it kept it"))
+        }
+        XCTAssertThrowsError(try HerdrQueue.taken(status: 404, json: nil))
+
+        // The link drops with the words on their way: asked again, not lost.
+        let backend = FakeHerdrBackend(reachable: true)
+        let tries = Tries()
+        backend.gives = {
+            if await tries.next() == 1 { throw URLError(.networkConnectionLost) }
+            return ["ok": true, "text": "One", "attachments": []]
+        }
+        let back = try await HerdrQueue.take(backend, pane: "p3")
+        XCTAssertEqual(back.text, "One")
+        let asked = await tries.count
+        XCTAssertEqual(asked, 2)
+    }
+
+    private actor Tries {
+        var count = 0
+        func next() -> Int { count += 1; return count }
+    }
+
     /// Two that waited are taken in as one message with both in it.
     func testSeveralTakenInAsOne() async throws {
         let (model, backend) = await open()
@@ -240,6 +319,43 @@ final class SendMotionTests: XCTestCase {
         XCTAssertEqual(chip.going(to: row, in: .chat, 0).box, chip.box, "and starts where it was")
         // The page still has 60 to go up: aimed at where the row will be.
         XCTAssertEqual(chip.going(to: row.offsetBy(dx: 0, dy: 60), in: .chat, toCome: 60, 0.5).box.minY, 565, accuracy: 0.01)
+    }
+
+    /// The first of the queue comes up growing. Its words were set as wide as
+    /// it was drawn, and broke into a line more until it was there.
+    func testTheWordsAreSetAsTheChipIsLaidOut() {
+        let bubble = Look(box: CGRect(x: 180, y: 500, width: 190, height: 42), place: .chat)
+        let growing = CGRect(x: 203, y: 601, width: 144, height: 33)
+        let way = bubble.going(to: growing, laid: 150, in: .queue, 0.5)
+        XCTAssertEqual(way.chipWords, 150 - 24)
+        XCTAssertEqual(way.box.width, 167, "the bubble itself goes to what is there")
+        XCTAssertEqual(Look(box: growing, laid: 150, place: .queue).chipWords, 150 - 24)
+    }
+
+    /// A message that couldn't be sent: its words come out of the bubble and
+    /// end where the field has them.
+    func testTheWayBackEndsAsTheFieldHasTheWords() {
+        let field = BubbleHandover.End(box: CGRect(x: 64, y: 700, width: 250, height: 22), laid: 250, scrolled: 40)
+        for (place, box, inset) in [(BubbleHandover.Place.chat, CGRect(x: 180, y: 500, width: 190, height: 42), Look.bubbleInset),
+                                    (.queue, CGRect(x: 200, y: 600, width: 150, height: 34), Look.chipInset)] {
+            let look = Look(box: box, place: place)
+            let set = look.back(to: field, 0)
+            XCTAssertEqual(set.box, box, "it starts where it was")
+            XCTAssertEqual(set.inset, inset)
+            XCTAssertEqual(set.filled, 1)
+            let there = look.back(to: field, 1)
+            XCTAssertEqual(there.box, field.box)
+            XCTAssertEqual(there.inset, .zero)
+            XCTAssertEqual(there.bare, 1)
+            XCTAssertEqual(there.chip, 0)
+            XCTAssertEqual(there.filled, 0)
+            XCTAssertEqual(there.scrolled, 40)
+            XCTAssertEqual(there.fieldWords, 250, "in the field's own lines")
+            // Down first, then over; the pill gone before the words are there.
+            let half = look.back(to: field, 0.5), late = look.back(to: field, 0.8)
+            XCTAssertLessThan((box.minX - half.box.minX) / (box.minX - field.box.minX), 0.3)
+            XCTAssertLessThan(late.filled, 0.1)
+        }
     }
 
     func testTheClockWaitsForTheRowAndNeverHangs() {
