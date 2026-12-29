@@ -41,7 +41,7 @@ Legion is a standing roster of agents. Each has a name, a role and a record. A f
 
 ![A squad: its members, formation, standing orders and objectives](/legion/en-squad.png)
 
-Click **Legion**, choose the project, and click **Assemble**. Alma looks at the project's folders, the agents you have installed and how its tests run, and puts a squad together. To do it yourself, choose **Start blank**. The **+** beside the squad's name makes another one.
+Click **Legion**, choose the project, and click **Assemble**. The folder of an agents' workspace can be chosen too: Alma adds it as a project. Alma looks at the project's folders, the agents you have installed and how its tests run, and puts a squad together. To do it yourself, choose **Start blank**. The **+** beside the squad's name makes another one.
 
 There are four roles:
 
@@ -81,7 +81,8 @@ Once the scout has read the code, the commander shows its plan: the rounds, who 
 - Questions from the squad come first, above the map. Click an answer or write your own; there is no need to look for a chat. If you already answered in the chat, close the question with **×**.
 - When a member's own agent waits for you, to approve a command for example, the button in the squad bar takes you straight to that chat.
 - Click a member to open its chat, give it an order, swap it, send reinforcement or withdraw it. The field at the bottom writes to the commander.
-- **Pause all** stops everyone. **End** closes the operation.
+- **Stop all** ends everyone's current step at once. Nobody works again until you press **Resume**, also after Alma was closed and opened. Stop in the commander's chat does the same.
+- **Pause all** beside it lets everyone finish their current step first. **End** closes the operation.
 - When the cost goes over the budget, the squad stops and asks you. Raise the budget there or in the standing orders and it carries on.
 - When nobody is at work and the operation is not over, Alma reminds the commander after three minutes. If it still does not carry on, you get a message.
 

@@ -9,7 +9,7 @@ import (
 // stay nested under their Lead parent and remain expandable/viewable, but by
 // default they do not enter unread lists, unread dots, or reply notifications
 // so the Lead main summary stays easy to find. Users can opt back in via
-// Settings → Appearance → Sidebar → "Show Lead child chats in Unread"
+// Settings → Appearance → Sidebar → "Show lead child chats in Unread"
 // (ui.showLeadChildrenInUnread). Tool approvals and user questions always
 // surface separately under Needs you and desktop/mobile alerts.
 
@@ -36,6 +36,10 @@ type leadThreadSets struct {
 	key    sbForkKey
 	listed map[string]bool // the threads in a.threads
 	kids   map[string]bool // the Leads' children
+	// parents is every Alma Lead a thread is under, without forks: the one it
+	// was saved with and the one leading it now can differ, and archiving
+	// either takes the thread along.
+	parents map[string][]string
 }
 
 // threadSets is the sets as of now, made anew after the list or the Leads'
@@ -52,19 +56,25 @@ func (a *App) threadSets() *leadThreadSets {
 	}
 	if !s.built {
 		s.listed, s.kids = map[string]bool{}, map[string]bool{}
+		s.parents = map[string][]string{}
 	}
 	s.built, s.key = true, k
 	clear(s.listed)
 	clear(s.kids)
+	clear(s.parents)
 	for i := range a.threads {
 		t := &a.threads[i]
-		s.listed[t.ID] = true
-		if sbLeadParentOf(t) != "" {
+		if !ux38Archived(t) {
+			s.listed[t.ID] = true
+		}
+		if parent := sbLeadParentOf(t); parent != "" {
+			s.parents[t.ID] = append(s.parents[t.ID], parent)
 			s.kids[t.ID] = true
 		}
 	}
 	for id, lead := range a.leadNestParents(h) {
 		if lead != "" {
+			s.parents[id] = append(s.parents[id], lead)
 			s.kids[id] = true
 		}
 	}

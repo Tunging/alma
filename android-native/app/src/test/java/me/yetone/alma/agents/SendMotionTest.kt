@@ -1,5 +1,6 @@
 package me.yetone.alma.agents
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.cancelAndJoin
@@ -159,6 +160,47 @@ class SendMotionTest {
         assertTrue(model.asChip.isEmpty())
     }
 
+    /** Edit: what waits stays on the page until its words are here, and the
+     *  queue, said once more by a computer that lags, doesn't bring it back. */
+    @Test fun takenBackItStaysUntilTheWordsAreHere() = chat { model, mac ->
+        mac.queue("q1" to "One", "q2" to "Two")
+        wait { model.queued.size == 2 }
+        model.takeBack()
+        mac.queue()
+        delay(900)
+        assertEquals("nowhere else yet", listOf("q1", "q2"), model.waiting.map { it.id })
+        model.tookBack(true)
+        assertTrue(model.waiting.isEmpty())
+
+        mac.queue("q2" to "Two")
+        wait { model.queued.isNotEmpty() }
+        model.takeBack()
+        model.tookBack(true)
+        assertTrue("the computer still has it waiting", model.waiting.isEmpty())
+        mac.queue("q2" to "Two")
+        delay(100)
+        assertTrue(model.waiting.isEmpty())
+        // Sent again as it was, it waits again.
+        mac.queue()
+        mac.queue("q3" to "Two")
+        wait { model.waiting.isNotEmpty() }
+        assertEquals(listOf("q3"), model.waiting.map { it.id })
+    }
+
+    /** The agent took it in meanwhile: it goes as it always does. */
+    @Test fun notTakenBackTheQueueIsAsTheComputerSays() = chat { model, mac ->
+        mac.queue("q1" to "One")
+        wait { model.queued.isNotEmpty() }
+        model.takeBack()
+        mac.queue()
+        delay(100)
+        model.tookBack(false)
+        mac.say("u9", "One")
+        wait { model.items.last().id == "u9" }
+        assertTrue(model.waiting.isEmpty())
+        assertEquals("q1", rows(model).last().key)
+    }
+
     /** agy's queue ids count from the front: the ones behind get others as the
      *  first leaves. They are the same chips all the same. */
     @Test fun idsThatShiftKeepTheirChips() = chat { model, mac ->
@@ -291,6 +333,28 @@ class SendMotionTest {
         assertEquals("and starts where it was", chip.box, chip.going(row, BubbleHandover.Place.Chat, 0f, 0f, shape).box)
         // The page still has 60 to go up: aimed at where the row will be.
         assertEquals(565f + 0f, chip.going(row.translate(0f, 60f), BubbleHandover.Place.Chat, 60f, 0.5f, shape).box.top, 0.01f)
+    }
+
+    @Test fun theWayBackEndsAsTheFieldHasTheWords() {
+        val field = BubbleHandover.End(Rect(64f, 700f, 314f, 722f), scrolled = 40f)
+        for ((place, box) in listOf(BubbleHandover.Place.Chat to Rect(180f, 500f, 370f, 542f), BubbleHandover.Place.Queue to Rect(200f, 600f, 350f, 634f))) {
+            val look = BubbleHandover.Look.of(box, place, shape)
+            val set = look.back(field, 0f, shape)
+            assertEquals("it starts where it was", box, set.box)
+            assertEquals(shape.inset(place), set.inset(shape))
+            assertEquals(1f, set.filled)
+            val there = look.back(field, 1f, shape)
+            assertEquals(field.box, there.box)
+            assertEquals(Offset.Zero, there.inset(shape))
+            assertEquals(1f, there.bare)
+            assertEquals(0f, there.chip)
+            assertEquals(0f, there.filled)
+            assertEquals(40f, there.scrolled)
+            // Down first, then over; the pill gone before the words are there.
+            val half = look.back(field, 0.5f, shape)
+            assertTrue((box.left - half.box.left) / (box.left - field.box.left) < 0.3f)
+            assertTrue(look.back(field, 0.8f, shape).filled < 0.1f)
+        }
     }
 
     @Test fun theClockWaitsForTheRowAndNeverHangs() {
