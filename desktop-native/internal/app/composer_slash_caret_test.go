@@ -153,6 +153,9 @@ func TestCmpSlashDropSkillKeepsLines(t *testing.T) {
 		{"\tfoo\n\t<plan-mode> /plan", "\tfoo\n"},
 		{"foo <plan-mode> /plan", "foo"},
 		{"\tfoo\n\tbar <plan-mode> /plan", "\tfoo\n\tbar"},
+		{"\t\tcode <plan-mode> /plan", "\t\tcode"},
+		{"  spaces <plan-mode> /plan", "  spaces"},
+		{"<plan-mode> after /plan", "after"},
 	} {
 		got, _ := a.cmpSlashPick("t1", skill, c.in, utf8.RuneCountInString(c.in), no)
 		if got != c.want {

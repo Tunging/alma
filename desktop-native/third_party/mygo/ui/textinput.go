@@ -235,8 +235,10 @@ func (k TextKey) SetText(s string) {
 // SetTextStep replaces the text of the input, and its bound value, as
 // SetText does, but as a step of undo of its own: undoing it brings back
 // the text and selection from before the key, without taking back what was
-// typed before it, as indenting a block in the composer does. start and end
-// are the selection after it, in runes.
+// typed before it, as indenting a block in the composer does. A text the
+// input already holds sets the selection and leaves undo as it was. start
+// and end are the selection after it, in runes. On a TextBuffer (document)
+// input it sets the text as SetText does, without a step of its own.
 func (k TextKey) SetTextStep(s string, start, end int) {
 	ed := k.valid()
 	if ed.document != nil {

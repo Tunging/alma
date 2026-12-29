@@ -600,6 +600,26 @@ func TestComposerExpandEnterIndentUndo(t *testing.T) {
 	}
 }
 
+// TestComposerExpandShiftTabNoUndoStep: Shift+Tab on a line with no indent
+// leaves the text as it is and records no undo step, so Cmd+Z still takes
+// back the text typed before it.
+func TestComposerExpandShiftTabNoUndoStep(t *testing.T) {
+	a, tt := expandApp(t, 1200, 800, "")
+	expandOpen(t, tt, alField)
+	tt.Type("ab")
+	expandSettle(tt)
+	tt.Key(ui.Shift, ui.KeyTab)
+	tt.Frame()
+	if a.draft["t1"] != "ab" {
+		t.Fatalf("Shift+Tab changed the draft: %q", a.draft["t1"])
+	}
+	tt.Key(ui.Cmd, ui.KeyZ)
+	tt.Frame()
+	if a.draft["t1"] != "" {
+		t.Fatalf("undo after Shift+Tab took back %q, want empty", a.draft["t1"])
+	}
+}
+
 // TestComposerExpandSlashSkillKeepsIndent: after Enter auto-indents a line,
 // a skill picked from the "/" picker lands on that line; the newline and
 // indent before it stay.

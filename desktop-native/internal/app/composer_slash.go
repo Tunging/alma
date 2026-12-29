@@ -31,7 +31,6 @@ var (
 	// or between words opens the picker too (Discord: sukkk); a CJK
 	// full-width space counts as the space before it.
 	cmpSlashTrigger  = lazyre.New(`(?:^|[\s\p{Z}])/(\S*)$`)
-	cmpSlashSpaces   = lazyre.New(`\s{2,}`)
 	cmpSlashBlankRun = lazyre.New(`[ \t]{2,}`)
 	cmpGray500       = ui.Hex("#6a7282")
 )
@@ -532,14 +531,22 @@ func cmpSlashJoin(base, x string) string {
 }
 
 // cmpSlashDropToken drops tok and its separator, keeping the lines around
-// it: blanks on one line collapse to one space, a newline stays.
+// it and each line's own indentation: blanks between the words of a line
+// collapse to one space, a newline stays, and a line the token left empty
+// goes empty.
 func cmpSlashDropToken(base, tok string) string {
 	t := cmpDropToken(base, tok)
-	t = cmpSlashBlankRun.ReplaceAllString(t, " ")
-	if !strings.ContainsAny(t, "\n\r") {
-		return strings.TrimSpace(t)
+	lines, orig := strings.Split(t, "\n"), strings.Split(base, "\n")
+	for i, ln := range lines {
+		body := strings.TrimLeft(ln, " \t")
+		body = strings.TrimRight(cmpSlashBlankRun.ReplaceAllString(body, " "), " \t")
+		indent := ""
+		if body != "" && i < len(orig) {
+			indent = orig[i][:len(orig[i])-len(strings.TrimLeft(orig[i], " \t"))]
+		}
+		lines[i] = indent + body
 	}
-	return strings.TrimRight(t, " \t")
+	return strings.TrimRight(strings.Join(lines, "\n"), " \t")
 }
 
 // cmpSlashPicker builds the picker for the form it is in: an anchor at

@@ -1097,7 +1097,6 @@ func (a *App) hdsLazyComposer(c *ui.Context, p *theme.Palette, sel hdsSel, cr *h
 						return true
 					}
 					if k.Key == ui.KeyEnter && k.Mods&^ui.Shift == 0 && (expanded || k.Mods&ui.Shift != 0) {
-						st, en = k.Selection()
 						if s, at, ok := cmpMarkdownListEnter(k.Text(), st, en); ok { // composer_mdlist.go
 							k.SetTextStep(s, at, at) // its own undo step
 							d.text, d.caret, d.caretEnd = s, at, 0
