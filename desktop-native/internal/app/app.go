@@ -154,6 +154,8 @@ type App struct {
 
 	trash trashState // Recently Deleted (trash.go)
 
+	relayIn relaySignInState // the relay sign-in ran out (relay_signin.go)
+
 	n1    n1State   // origin/main renderer catch-up (n1_*.go)
 	ux2   ux2State  // persistent drafts (ux2_*.go)
 	ux7   ux7State  // undoable deletes (ux7_undo.go)

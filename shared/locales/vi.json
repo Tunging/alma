@@ -1769,6 +1769,9 @@
             "acpIdleTimeoutMinutes": "Thời gian chờ nhàn rỗi của agent ACP",
             "acpIdleTimeoutDesc": "Tin nhắn tiếp theo sẽ nối lại phiên nếu agent hỗ trợ",
             "acpMaxIdleSessions": "Số agent ACP nhàn rỗi được giữ",
+            "codexEphemeralChats": "Dùng phiên Codex tạm thời trong trò chuyện",
+            "codexEphemeralDesc": "Codex (ACP) không lưu gì trong ~/.codex/sessions; cuộc trò chuyện vẫn ở trong Alma. Cần codex-acp 2.17 trở lên",
+            "codexEphemeralScheduled": "Dùng phiên Codex tạm thời trong tác vụ đã lên lịch",
             "imageOffloadAt": "Số ảnh giữ lại trong một yêu cầu",
             "imageOffloadDesc": "Khi yêu cầu trò chuyện chứa nhiều ảnh đến mức này, một nửa số ảnh cũ nhất sẽ được gửi dưới dạng đường dẫn tệp. 0 = không bao giờ",
             "showTokenUsage": "Hiển thị mức dùng token",
@@ -2043,6 +2046,14 @@
         },
         "mobileRelay": {
             "title": "Truy cập từ xa",
+            "signIn": {
+                "away": "Khi ra ngoài, điện thoại của bạn không kết nối được với máy tính này.",
+                "soon": "Sau đó, khi ra ngoài điện thoại sẽ không kết nối được với máy tính này.",
+                "key": "Relay từ chối khoá của máy tính này",
+                "expiring": "Phiên đăng nhập truy cập từ xa hết hạn vào {{date}}",
+                "expired": "Phiên đăng nhập truy cập từ xa đã hết hạn",
+                "refused": "Relay từ chối đăng nhập của máy tính này"
+            },
             "description": "Kết nối qua relay nên không cần mở cổng.",
             "relayConnection": "Kết nối relay",
             "deviceName": "Tên thiết bị",
