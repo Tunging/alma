@@ -318,6 +318,7 @@
             "emptyHint": "Chưa cất gì. Nhấn {{key}} khi có tin nhắn trong ô nhập để cất nó."
         },
         "continueTurnMessage": "Tiếp tục",
+        "responseInterrupted": "Phản hồi bị gián đoạn. Nội dung ở trên có thể chưa đầy đủ; hãy gửi tin nhắn khác để tiếp tục.",
         "enterToContinue": "Nhấn Enter để tiếp tục, hoặc gõ tin nhắn",
         "loadSlow": "Vẫn đang tải cuộc trò chuyện này…",
         "loadFailed": "Không thể tải cuộc trò chuyện này",
@@ -636,6 +637,9 @@
             "submitDenyReason": "Gửi lý do từ chối",
             "alwaysAllowChat": "Cho phép trong cuộc trò chuyện này",
             "revoked": "Cuộc trò chuyện này sẽ hỏi trước khi dùng công cụ lần nữa",
+            "askDetail": "Công cụ hỏi trước khi chạy",
+            "autoDetail": "Chỉ lệnh nguy hiểm mới hỏi",
+            "bypassDetail": "Trong cuộc trò chuyện này không hỏi",
             "reasonRule": "Những lệnh như thế này có thể xoá hoặc ghi đè tệp, thay đổi kho lưu trữ, hoặc cài đặt phần mềm.",
             "reasonUnchecked": "Alma không thể kiểm tra lệnh này (không có mô hình công cụ, hoặc kiểm tra thất bại), nên hỏi trước.",
             "riskLow": "Rủi ro thấp",
@@ -1517,6 +1521,7 @@
             "openLogFolder": "Mở thư mục nhật ký",
             "permissionRequest": {
                 "autoApprove": "Tự động phê duyệt mọi yêu cầu công cụ",
+                "defaultMode": "Chế độ quyền mặc định",
                 "highRiskOnly": "Chỉ hỏi với lệnh có rủi ro cao"
             },
             "analytics": {
@@ -2414,6 +2419,10 @@
             "nextTurn": {
                 "label": "Lượt tiếp theo",
                 "description": "Cuộn cuộc trò chuyện đang mở tới lời nhắc tiếp theo, hoặc qua cuối tới hết"
+            },
+            "retryTurn": {
+                "label": "Thử lại lượt bị gián đoạn",
+                "description": "Chạy lại lượt bị ngắt giữa chừng, tiếp tục từ các bước đã xong"
             },
             "regenerateTitle": {
                 "label": "Tạo lại tiêu đề",

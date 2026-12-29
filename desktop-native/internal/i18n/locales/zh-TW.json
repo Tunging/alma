@@ -318,6 +318,7 @@
             "emptyHint": "暫存是空的。輸入框裡有內容時按 {{key}} 即可暫存。"
         },
         "continueTurnMessage": "繼續",
+        "responseInterrupted": "回覆已中斷，以上內容可能不完整。可以繼續提問。",
         "enterToContinue": "按 Enter 繼續，或輸入新訊息",
         "loadSlow": "對話仍在載入…",
         "loadFailed": "無法載入這個對話",
@@ -635,6 +636,9 @@
             "submitDenyReason": "提交拒絕原因",
             "alwaysAllowChat": "在此對話中始終允許",
             "revoked": "此對話會重新詢問工具權限",
+            "askDetail": "工具執行前先問你",
+            "autoDetail": "只有危險指令才問你",
+            "bypassDetail": "這個對話裡不再詢問",
             "reasonRule": "這類指令可能刪除或覆蓋檔案、改動程式碼儲存庫或安裝軟體。",
             "reasonUnchecked": "Alma 沒能自動檢查這條指令（未設定工具模型或檢查失敗），所以先問你。",
             "riskLow": "低風險",
@@ -1512,6 +1516,7 @@
             "openLogFolder": "開啟日誌資料夾",
             "permissionRequest": {
                 "autoApprove": "自動批准所有工具請求",
+                "defaultMode": "預設權限模式",
                 "highRiskOnly": "只在高危指令時詢問"
             },
             "analytics": {
@@ -2409,6 +2414,10 @@
             "nextTurn": {
                 "label": "下一輪",
                 "description": "把目前對話捲動到下一則提問，最後一輪之後回到底部"
+            },
+            "retryTurn": {
+                "label": "重試中斷的回覆",
+                "description": "重新執行意外中斷的這一輪，已完成的步驟會保留並接著做"
             },
             "regenerateTitle": {
                 "label": "重新生成標題",

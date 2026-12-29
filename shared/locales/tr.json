@@ -318,6 +318,7 @@
       "emptyHint": "Henüz deftere koyulan şey yok. Kutu içindeki mesajla birlikte {{key}} tuşuna basıp deftere koyun."
     },
     "continueTurnMessage": "Devam et",
+    "responseInterrupted": "Yanıt kesildi. Yukarıdaki içerik eksik olabilir; devam etmek için yeni bir mesaj gönderin.",
     "enterToContinue": "Devam etmek için Enter tuşuna basın, ya da bir mesaj yazın",
     "loadSlow": "Bu konuşma hala yükleniyor…",
     "loadFailed": "Bu konuşma yüklenemedi",
@@ -637,6 +638,9 @@
       "submitDenyReason": "Reddetme nedenini gönder",
       "alwaysAllowChat": "Bu sohbette izin ver",
       "revoked": "Bu sohbet araçları tekrar kullanmadan önce sorar",
+      "askDetail": "Araçlar çalışmadan önce sorar",
+      "autoDetail": "Yalnızca tehlikeli komutlar sorar",
+      "bypassDetail": "Bu sohbette hiçbir şey sormaz",
       "reasonRule": "Bu tür komutlar dosyaları silebilir veya üzerine yazabilir, deposunu değiştirebilir veya yazılım yükleyebilir.",
       "reasonUnchecked": "Alma bu komutu kontrol edemedi (araç modeli yok veya kontrol başarısız oldu), bu yüzden önce sorar.",
       "riskLow": "Düşük risk",
@@ -1501,6 +1505,7 @@
       "openLogFolder": "Kayıt Klasörünü aç",
       "permissionRequest": {
         "autoApprove": "Tüm araç isteklerini otomatik onayla",
+        "defaultMode": "Varsayılan izin modu",
         "highRiskOnly": "Sadece yüksek riskli komutlar için sor"
       },
       "analytics": {
@@ -2415,6 +2420,10 @@
       "nextTurn": {
         "label": "Sonraki Tur",
         "description": "Açık konuyu sonraki prompta veya son prompttan sonra sonuna kaydır"
+      },
+      "retryTurn": {
+        "label": "Kesilen turu yeniden dene",
+        "description": "Yarıda kesilen turu yeniden çalıştır, biten adımlardan devam et"
       },
       "regenerateTitle": {
         "label": "Başlığı Yeniden Oluştur",

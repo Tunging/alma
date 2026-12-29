@@ -133,7 +133,7 @@ func m2BmWorker(jobs chan *m2BmEntry) {
 			}
 		}
 		if eng != nil {
-			s, err, broken := eng.render(e.code, e.streaming)
+			s, err, broken := eng.render(m2BmLinks(e.code), e.streaming)
 			if err != nil {
 				m2BmErr = err
 			}

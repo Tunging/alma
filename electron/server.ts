@@ -1271,7 +1271,7 @@ const InlineVideoExtensions: Record<string, string> = {
 };
 
 // Stream resilience constants
-const STREAM_INACTIVITY_TIMEOUT_MS = 60_000; // 60 seconds with no LLM streaming data → abort (paused during tool execution)
+const STREAM_INACTIVITY_TIMEOUT_MS = 60_000; // the base of the stream's idle limits (stream-idle-timeout.ts)
 // Whole-turn backstop while a tool runs with no stream output. Kept ABOVE the
 // per-tool wall-clock timeout in tools/toolHooks.ts (default 5 min) so a hung
 // tool fails into a model-readable error result (turn continues) BEFORE this
@@ -20368,12 +20368,7 @@ Write it in the same language as the user's message (or the agent's reply if the
         const isImageGenModel = !!modelId && (modelId.includes('nano-banana') || IMAGEN_MODEL_NAME_RE.test(modelId));
         const thread = databaseService.getThreadById(turn.threadId);
         const isCronJob = thread ? isCronThread(thread) : false;
-        const autoStreamTimeout = autoStreamIdleTimeoutMs(STREAM_INACTIVITY_TIMEOUT_MS, {
-            cron: isCronJob,
-            imageGen: isImageGenModel,
-            reasoning: prepared.modelSupportsReasoning,
-            acp: prepared.provider?.type === 'acp',
-        });
+        const autoStreamTimeout = autoStreamIdleTimeoutMs(STREAM_INACTIVITY_TIMEOUT_MS, { cron: isCronJob });
         const userIdleTimeout = getNetworkSettings().streamIdleTimeout;
         const streamTimeoutMs =
             userIdleTimeout > 0 ? (isCronJob || isImageGenModel ? Math.max(userIdleTimeout, autoStreamTimeout) : userIdleTimeout) : autoStreamTimeout;
@@ -32796,7 +32791,6 @@ ${memoryList}`;
             uiMessagesForCompaction,
             turnVisionInput,
             modelMessages,
-            modelSupportsReasoning,
             modelServiceTiers,
             providerOptions,
             usesNativeContextManagement,
@@ -33610,35 +33604,22 @@ ${memoryList}`;
             // channel; consumed by the deferred background notification.
             let almaNotificationOverview: string | undefined;
 
-            // Wrap message stream with inactivity timeout to detect hung streams
-            // Use longer timeout for image generation models (nano-banana etc.) since they have large gaps between chunks
+            // Wrap message stream with inactivity timeout to detect hung streams:
+            // 240s, 300s for a cron job (stream-idle-timeout.ts). Models think in
+            // SILENCE: providers that don't stream reasoning deltas (Grok 4.x via
+            // the OAuth plugin, some OpenAI-compat gateways) send NOTHING on the
+            // wire for minutes — no chunks, and on plugin transports not even
+            // keep-alive bytes for the SSE-activity feed. A 60s watchdog read that
+            // as a dead stream and killed legitimate turns.
             const isImageGenModel = !!modelId && (modelId.includes('nano-banana') || IMAGEN_MODEL_NAME_RE.test(modelId));
             const threadForTimeout = databaseService.getThreadById(threadId);
             const isCronJob = threadForTimeout ? isCronThread(threadForTimeout) : false;
-            // Cron jobs use tools heavily (web search, bash, etc.) — give 5 min timeout.
-            // Image gen models have large gaps between chunks — 3x timeout.
-            // Reasoning models think in SILENCE: providers that don't stream
-            // reasoning deltas (Grok 4.x via the OAuth plugin, some OpenAI-compat
-            // gateways) send NOTHING on the wire for minutes — no chunks, and on
-            // plugin transports not even keep-alive bytes for the SSE-activity
-            // feed. The 60s watchdog read that as a dead stream and killed
-            // legitimate turns ("inactivity_timeout, 0 steps/0 tokens at 60-150s",
-            // or an abort mid-turn after dozens of tool calls when one step's
-            // thinking ran long). 4x for them.
-            // 300s cron, 180s image gen, 240s reasoning or an ACP agent, 60s text
-            const autoStreamTimeout = autoStreamIdleTimeoutMs(STREAM_INACTIVITY_TIMEOUT_MS, {
-                cron: isCronJob,
-                imageGen: isImageGenModel,
-                reasoning: modelSupportsReasoning,
-                acp: provider?.type === 'acp',
-            });
-            // Settings → Network → "Stream idle timeout" overrides the
-            // tiers when set (0 = auto). The tiers guess from the model
-            // id; a user on a slow self-hosted or gateway'd model knows
-            // better, and before this knob existed their only way out
-            // of "Stream timed out" was to give up. A cron/image tier
-            // longer than the user's value still wins — they asked for
-            // patience, not for less of it.
+            const autoStreamTimeout = autoStreamIdleTimeoutMs(STREAM_INACTIVITY_TIMEOUT_MS, { cron: isCronJob });
+            // Settings → Network → "Stream idle timeout" overrides it when
+            // set (0 = auto): a user on a slow self-hosted or gateway'd
+            // model knows better. For a cron job or an image model the
+            // longer of the two holds — they asked for patience, not for
+            // less of it.
             const userIdleTimeout = getNetworkSettings().streamIdleTimeout;
             const streamTimeout =
                 userIdleTimeout > 0 ? (isCronJob || isImageGenModel ? Math.max(userIdleTimeout, autoStreamTimeout) : userIdleTimeout) : autoStreamTimeout;

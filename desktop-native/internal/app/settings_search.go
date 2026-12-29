@@ -382,7 +382,7 @@ func (a *App) settingsIndex() []settingsHit {
 	}
 	for _, k := range kbSConfigs {
 		name, _ := k.name()
-		add(settingsHit{id: "kb:" + k.id, title: name, tab: "keybindings"}, "shortcut keybinding", k.label)
+		add(settingsHit{id: "kb:" + k.id, title: name, tab: "keybindings", anchor: kbSAnchor(k.id)}, "shortcut keybinding", k.label)
 	}
 	// Each scheduled task by its name, so a search for it lands on its card
 	// (beyond T3Code #35715, which finds the page). The list loads with the
