@@ -855,8 +855,9 @@ func (a *App) sbSmartNewChat(categoryID string) {
 	if a.sbSmartCollapsed(categoryID) {
 		a.sbSmartToggleCollapsed(categoryID)
 	}
+	level := a.newChatLevel(a.pickModelFor("")) // new_chat_level.go
 	go func() {
-		t, err := cl.CreateThread(a.ctx, map[string]any{"title": api.NewThreadTitle})
+		t, err := createChatAt(a.ctx, cl, level, map[string]any{"title": api.NewThreadTitle})
 		a.update(func() {
 			if err != nil {
 				a.showError(i18n.T("errors.createChat", "Couldn't create chat: {{error}}", "error", err.Error()))

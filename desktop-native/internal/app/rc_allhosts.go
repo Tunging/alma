@@ -372,8 +372,8 @@ func (r *App) rcAllSection(c *ui.Context, p *theme.Palette, side *App, h rcAllHo
 // order; hidden counts those past the cap.
 func (a *App) rcAllUnits() (units [][]lgFlatRow, hidden int) {
 	rows := a.sbRows()
-	a.sb.simpleItems, a.sb.mo.shown = nil, nil // its own list is not drawn
-	if ti := a.sb.pers.ti; ti >= 0 {           // on her card otherwise, one a window
+	a.sb.simpleItems, a.sb.mo.shown = nil, nil                 // its own list is not drawn
+	if ti := a.sb.pers.ti; ti >= 0 && !a.rcAllMainInBots(ti) { // on her card otherwise, one a window
 		rows = append([]int{ti}, rows...)
 	}
 	flat := a.sbExpandTreeTo(a.sb.flatBuf, rows, true, true)
@@ -383,6 +383,22 @@ func (a *App) rcAllUnits() (units [][]lgFlatRow, hidden int) {
 	a.sb.flatBuf = flat
 	clear(flat[len(flat):cap(flat)])
 	return rcAllCap(flat, a.rcAllRank)
+}
+
+// rcAllMainInBots reports whether the Bots group above the chats already
+// lists the main conversation at ti, as the bot it belongs to: she is in the
+// section once.
+func (a *App) rcAllMainInBots(ti int) bool {
+	t := a.sbThread(ti)
+	if t == nil || !a.sbBotsShown() || !a.sbBotsOpen("bots") {
+		return false
+	}
+	for _, b := range a.sbBotsListed() {
+		if b.IsDefault && b.DmThreadID != nil && *b.DmThreadID == t.ID {
+			return true
+		}
+	}
+	return false
 }
 
 // rcAllMark is what places a unit in its section.

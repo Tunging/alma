@@ -162,6 +162,7 @@ final class AppModel {
             if let parent = t.leadParentId { listedLeadParents[t.id] = parent }
             if t.isGenerating { listedGenerating.insert(t.id) }
         }
+        bots.noteChats(threads)
         syncArchiveHolds()
     }
 
@@ -554,6 +555,8 @@ final class AppModel {
         pairing = p
         loadMacPrefs()
         connect()
+        SystemPiP.shared.computerSwitched()
+        ScreenWindow.shared.computerSwitched()
     }
 
     /// Forget the Mac on screen.
@@ -566,6 +569,8 @@ final class AppModel {
     func forget(_ id: String) {
         if DemoMode.isDemo(id) { return leaveDemo() }
         let isActive = pairing?.id == id
+        SystemPiP.shared.close(computer: id)
+        ScreenWindow.shared.close(computer: id)
         // Say goodbye first: that Mac must stop pushing to a phone that no
         // longer shows its conversations. Only the connected Mac can be
         // told; another one learns when a push to this phone bounces.
@@ -2399,6 +2404,7 @@ final class AppModel {
         if case .object(let o) = threads[i].raw { next = o }
         next["metadata"] = .object(meta)
         threads[i].apply(.object(next))
+        bots.noteChat(threads[i])
     }
 
     private func applyLocalLeadStatusCascade(parentId: String, prevStatus: String, newStatus: String) {
@@ -2586,6 +2592,7 @@ final class AppModel {
         let i = threads.firstIndex { $0.id == t.id }
         let oldParent = i.flatMap { threads[$0].leadParentId }
         if let i { threads[i] = t } else { threads.insert(t, at: 0) }
+        bots.noteChat(t)
         if t.leadParentId != oldParent || t.isGenerating != listedGenerating.contains(t.id) { syncLeadParents() }
         threads.sort { $0.updatedAt > $1.updatedAt }
         if t.leadParentId != nil { pruneSuppressedLeadChildUnseen() }

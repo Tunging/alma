@@ -215,6 +215,7 @@
             "loopMeta": "Mỗi {{mins}} phút · lần chạy {{count}}"
         },
         "linkMenu": {
+            "unknownAlma": "Liên kết này không dẫn tới đâu trong Alma",
             "open": "Mở liên kết",
             "openInApp": "Mở trong trình duyệt tích hợp",
             "openExternal": "Mở trong trình duyệt hệ thống",
@@ -1800,6 +1801,7 @@
             "infographicEnabled": "Bật trực quan hoá infographic",
             "companionEnabled": "Nhân vật đồng hành",
             "sidebarAlmaCard": "Thẻ Alma ở đầu thanh bên",
+            "sidebarAlmaSteady": "Giữ nguyên cỡ ảnh đại diện khi mở trò chuyện của Alma",
             "autoCollapseReasoning": "Tự động thu gọn quá trình suy luận",
             "autoSettle": {
                 "title": "Đánh dấu Hoàn tất cho luồng không hoạt động",
@@ -2358,6 +2360,10 @@
             "switchSidebar": {
                 "label": "Chuyển thanh bên",
                 "description": "Chuyển thanh bên giữa Alma và Herdr"
+            },
+            "openInbox": {
+                "label": "Mở Hộp thư đến",
+                "description": "Mở hộp thư đến; nhấn lần nữa để quay lại"
             },
             "toggleWhisper": {
                 "label": "Bật/tắt nhập bằng giọng nói",
@@ -3294,14 +3300,14 @@
         },
         "chromeRelay": {
             "title": "Tiện ích trình duyệt",
-            "regenerateConfirm": "Tạo token xác thực mới? Tiện ích sẽ tự đọc từ thư mục của nó; bản cài từ thư mục khác phải thêm lại.",
+            "regenerateConfirm": "Tạo token xác thực mới? Tiện ích sẽ tự nhận token mới từ Alma; bản cài từ thư mục khác phải thêm lại.",
             "connected": "Đã kết nối",
             "disconnected": "Chưa kết nối",
             "authToken": "Token xác thực",
             "copied": "Đã sao chép",
             "copy": "Sao chép",
             "regenerate": "Tạo lại",
-            "tokenDescription": "Tiện ích đọc token từ thư mục của nó. Hãy giữ bí mật.",
+            "tokenDescription": "Tiện ích tự nhận token từ Alma. Hãy giữ bí mật.",
             "launchChrome": "Khởi chạy",
             "launchDescription": "Hoạt động với Chromium và Chrome for Testing.",
             "launchUnsupported": "Google Chrome không cho phép điều này. Hãy thêm tiện ích theo các bước ở trên.",
@@ -5376,7 +5382,8 @@
         "dockRestore": "Khôi phục",
         "hdUnavailable": "Không thể mở thư mục của cuộc trò chuyện này từ đây.",
         "hdMachineGone": "Mục này không còn trên máy đó nữa.",
-        "hdMachineFilesOnly": "Với cuộc trò chuyện trên {{machine}}, chỉ tệp của máy đó mới hiển thị được ở đây.",
+        "hdMachineFilesOnly": "Với cuộc trò chuyện trên {{machine}}, ở đây chỉ hiển thị được tệp và thay đổi.",
+        "hdMachineGitOld": "Hãy cập nhật Alma trên máy tính kết nối với {{machine}} để xem các commit ở đây.",
         "changeKind": {
             "code": "Mã",
             "tests": "Kiểm thử",
@@ -7356,6 +7363,10 @@
         "lead": "Alma làm việc trong nhóm thẻ riêng và không đụng đến các thẻ của bạn.",
         "yourTab": "Thẻ của bạn",
         "browser": "trình duyệt của bạn",
+        "addTo": "Thêm vào {{browser}}",
+        "storeHint": "Thêm Alma Browser trên trang vừa mở",
+        "byHand": "Thêm thủ công",
+        "store": "Cửa hàng",
         "step1": "Mở trang tiện ích",
         "step1Paste": "Dán {{address}} vào thanh địa chỉ",
         "step2": "Bật Chế độ nhà phát triển, góc trên bên phải",
@@ -8110,6 +8121,11 @@
         }
     },
     "bots": {
+        "topics": {
+            "new": "Chủ đề mới",
+            "hide": "Ẩn các chủ đề",
+            "show": "Hiện các chủ đề"
+        },
         "responding": "{{name}} đang trả lời…",
         "thinking": "{{name}} đang suy nghĩ",
         "thinkingTwo": "{{a}} và {{b}} đang suy nghĩ",
