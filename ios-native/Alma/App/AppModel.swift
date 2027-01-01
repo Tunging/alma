@@ -3339,6 +3339,11 @@ final class AppModel {
             // the header's running-tasks list both refetch.
             personalRuns.changed(api: api)
             personalTick &+= 1
+        case "personal_topic_started":
+            // The topic changed: her conversation goes on in a new one.
+            if let from = e.data["fromThreadId"]?.string, let to = e.data["threadId"]?.string {
+                PersonalMain.follow(from: from, to: to, self)
+            }
         case "bot_state_changed", "room_state_changed":
             if e.type == "room_state_changed" { bots.handleRoomChanged(e.data) }
             bots.scheduleRefresh(api)
@@ -3722,7 +3727,7 @@ extension AppModel {
 extension AppModel {
     /// What that computer says about chats an aside does not show.
     nonisolated static let asideSkips: Set<String> = [
-        "lead_changed", "personal_state_changed", "bot_state_changed", "room_state_changed", "thread_read", "pats_updated",
+        "lead_changed", "personal_state_changed", "personal_topic_started", "bot_state_changed", "room_state_changed", "thread_read", "pats_updated",
         "legion_changed", "board_changed", "board_run_changed", "workspace_created", "workspace_updated", "workspace_deleted", "relay_sign_in",
     ]
     /// An Alma without side chats is asked again after this: it updates.
