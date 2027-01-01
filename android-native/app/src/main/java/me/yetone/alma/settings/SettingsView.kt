@@ -49,6 +49,7 @@ import me.yetone.alma.app.PushCenter
 import me.yetone.alma.artifacts.TerminalFont
 import me.yetone.alma.artifacts.TerminalScheme
 import me.yetone.alma.design.*
+import me.yetone.alma.inbox.InboxL
 import me.yetone.alma.design.rememberSheetState
 import me.yetone.alma.pairing.Pairing
 import androidx.compose.runtime.LaunchedEffect
@@ -238,6 +239,12 @@ private fun SettingsRoot(
             Modifier.fillMaxSize().glassSource().verticalScroll(rememberScrollState())
                 .padding(top = SettingsGrid.sheetTop + SettingsGrid.navBarH + SettingsGrid.rootTop).iosBottomSafeArea(),
         ) {
+            // First, seen as Settings opens (X: @KoKoQwQ46).
+            if (app.api != null) IosSection {
+                Labeled("Quota left", "", disclosure = true) { push(SettingsPage.QUOTA) }
+                Labeled("Usage", "", separator = false, disclosure = true) { push(SettingsPage.USAGE) }
+            }
+
             IosSection(
                 header = if (pairings.size > 1) "Your devices" else "Your device",
                 footer = if (pairings.size > 1) "Notifications arrive from all of them; tapping one opens its device." else null,
@@ -289,6 +296,7 @@ private fun SettingsRoot(
 
             if (current != null) {
                 IosSection(header = if (pairings.size > 1) current.title else "Connection") {
+                    RelaySignInRow(app)
                     Labeled("Host", current.link.host)
                     Labeled("Encryption", if (current.link.e2e) "End-to-end" else "Transport only")
                     Labeled("Paired", dateTime(current.pairedAt))
@@ -372,6 +380,14 @@ private fun SettingsRoot(
             }
 
             IosSection {
+                if (app.inboxShown) {
+                    val inInbox = app.settings.unreadOpensInbox
+                    MenuRow(InboxL.unreadOpens, if (inInbox) InboxL.opensInbox else InboxL.opensChat, listOf(
+                        MenuItem(InboxL.opensChat, checked = !inInbox) { app.setUnreadOpens(inbox = false) },
+                        MenuItem(InboxL.opensInbox, checked = inInbox) { app.setUnreadOpens(inbox = true) },
+                    ))
+                    if (app.pairing?.id in app.inbox.daily) InboxReminderRow(app)
+                }
                 if (app.api != null) Labeled("Features to show", Feature.summary(app.settings.hiddenFeatures), disclosure = true) { push(SettingsPage.FEATURES) }
                 Labeled("Providers", "${app.models.size} models", separator = app.api != null || app.bots.supported, disclosure = true) { push(ProvidersStore.PAGE) }
                 if (app.api != null) Labeled("Coding agents", "", disclosure = true) { push(SettingsPage.AGENTS) }
@@ -384,15 +400,20 @@ private fun SettingsRoot(
                     }
                     Labeled("Bots & Rooms", summary, separator = app.api != null, disclosure = true) { push(SettingsPage.BOTS) }
                 }
-                if (app.api != null) Labeled("Quota left", "", disclosure = true) { push(SettingsPage.QUOTA) }
-                if (app.api != null) Labeled("Usage", "", disclosure = true) { push(SettingsPage.USAGE) }
                 if (app.api != null) {
                     val sharedCount = me.yetone.alma.chat.CardShareStore.sharesFor(app.pairing?.id).size
                     Labeled("Shared web pages", if (sharedCount > 0) "$sharedCount" else "", Sys.secondaryLabel, disclosure = true) {
                         push(SettingsPage.SHARED_PAGES)
                     }
                 }
-                if (app.api != null) BackgroundModelRow(app, BackgroundModel.Tool) { push(SettingsPage.MODEL + it.name) }
+                me.yetone.alma.chat.ToolModeRefresh(app, me.yetone.alma.chat.ToolModes.NEW_CHAT)
+                val defaultMode = me.yetone.alma.chat.defaultToolModeShown(app)
+                if (app.api != null) BackgroundModelRow(app, BackgroundModel.Tool, separator = defaultMode != null) { push(SettingsPage.MODEL + it.name) }
+                defaultMode?.let { now ->
+                    MenuRow("Default permission mode", now.label, me.yetone.alma.chat.ToolMode.entries.map { m ->
+                        MenuItem(m.label, m.symbol, checked = m == now) { me.yetone.alma.chat.pickDefaultToolMode(app, m) }
+                    }, separator = false)
+                }
             }
 
             IosSection(header = "Appearance") {
@@ -531,7 +552,8 @@ private fun StatusText(app: AppModel) {
             null -> "Connected" to Theme.accent
         }
         ConnectionStatus.Connecting -> "Connecting…" to Sys.secondaryLabel
-        is ConnectionStatus.Offline -> s.reason to Theme.Status.waiting
+        // One line: the row under Connection has the rest.
+        is ConnectionStatus.Offline -> ((if (app.relaySignInBlocks) app.relaySignIn?.title else null) ?: s.reason) to Theme.Status.waiting
         ConnectionStatus.Unpaired -> "Not paired" to Sys.secondaryLabel
     }
     T(text, IosFont.footnote, color, maxLines = 1)
@@ -758,7 +780,7 @@ private fun AdvancedRows(app: AppModel, paired: Boolean, push: (String) -> Unit)
 @Composable
 private fun LeadRows(app: AppModel) {
     IosRow(contentPadding = SettingsGrid.controlRowPadding) {
-        T("Fold a Lead's chats under it", IosFont.body, Theme.Text.primary, Modifier.weight(1f), maxLines = 2)
+        T("Fold child chats under their main chat", IosFont.body, Theme.Text.primary, Modifier.weight(1f), maxLines = 2)
         IosToggle(app.foldLeadThreads, { Haptics.selection(); app.setFoldLeadThreads(it) })
     }
     IosRow(contentPadding = SettingsGrid.controlRowPadding) {
@@ -797,6 +819,19 @@ internal fun MenuRow(title: String, value: String, items: List<MenuItem>, separa
             width = SettingsGrid.rowMenuW,
         )
     }
+}
+
+/** When the computer says once a day what waits in the inbox: the hours, and
+ *  what was picked on the computer if it is none of them. */
+@Composable
+private fun InboxReminderRow(app: AppModel) {
+    val at = app.settings.inboxReminder
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val clock = remember(context) { android.text.format.DateFormat.getTimeFormat(context) }
+    fun shown(t: String) = me.yetone.alma.inbox.InboxReminder.at(t)?.let(clock::format) ?: t
+    MenuRow(InboxL.daily, if (at.isEmpty()) "Off" else shown(at),
+        listOf(MenuItem("Off", checked = at.isEmpty()) { app.setInboxReminder("") }) +
+            me.yetone.alma.inbox.InboxReminder.times(at).map { t -> MenuItem(shown(t), checked = t == at) { app.setInboxReminder(t) } })
 }
 
 /** Put idle agents to sleep: the computer's setting, once it answered. */
