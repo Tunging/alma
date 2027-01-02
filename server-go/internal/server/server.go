@@ -1437,7 +1437,7 @@ func New(cfg Config) *Server {
 			}
 			return turnrefs.ResolveWith(ctx, db, uri, full, s.Settings.ManagedAgents)
 		},
-		FileTree: func(ctx context.Context, p string) ([]any, bool, error) { // G324
+		FileTree: func(ctx context.Context, p string, hidden bool) ([]any, bool, error) { // G324
 			db := s.DB()
 			if db == nil {
 				return nil, false, httpx.ErrDefer
@@ -1447,7 +1447,7 @@ func New(cfg Config) *Server {
 			} else if h != "" {
 				return nil, true, nil
 			}
-			t, ok := workspaces.Tree(p, false)
+			t, ok := workspaces.Tree(p, hidden)
 			if !ok {
 				return []any{}, false, nil
 			}

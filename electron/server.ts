@@ -497,6 +497,7 @@ import {
     supportsReasoning,
     initializeCapabilitiesCache,
     isCapabilitiesCacheReady,
+    warmCapabilitiesForList,
     calculateCost,
     calculateCostOfTotals,
     findUserCapabilities,
@@ -10885,7 +10886,7 @@ Write it in the same language as the user's message (or the agent's reply if the
         try {
             // Pre-warm the capabilities cache before processing (skip if already ready)
             if (!isCapabilitiesCacheReady()) {
-                await initializeCapabilitiesCache();
+                await warmCapabilitiesForList();
             }
 
             const providers = databaseService.getAllProviders();
@@ -14179,7 +14180,7 @@ Write it in the same language as the user's message (or the agent's reply if the
                         apiKey: provider.apiKey,
                         baseURL: provider.baseURL,
                         modelId,
-                        fetch: aihubmixFetch,
+                        fetch: wrapFetchWithRefusedParams(modelId, aihubmixFetch),
                     });
                     console.log(`[aihubmix] Using Responses API for model: ${modelId}`);
                 } else {
@@ -14187,7 +14188,7 @@ Write it in the same language as the user's message (or the agent's reply if the
                         apiKey: provider.apiKey,
                         baseURL: provider.baseURL,
                         modelId,
-                        fetch: aihubmixFetch,
+                        fetch: wrapFetchWithRefusedParams(modelId, aihubmixFetch),
                     });
                 }
                 break;
@@ -14219,7 +14220,7 @@ Write it in the same language as the user's message (or the agent's reply if the
                     name: 'moonshot',
                     apiKey: provider.apiKey,
                     baseURL: moonshotBaseURL,
-                    fetch: openaiNetworkFetch,
+                    fetch: wrapFetchWithRefusedParams(modelId, openaiNetworkFetch),
                 });
                 model = moonshot(modelId);
                 break;
@@ -14230,7 +14231,7 @@ Write it in the same language as the user's message (or the agent's reply if the
                     name: 'volcengine',
                     apiKey: provider.apiKey,
                     baseURL: volcengineBaseURL,
-                    fetch: openaiNetworkFetch,
+                    fetch: wrapFetchWithRefusedParams(modelId, openaiNetworkFetch),
                 });
                 model = volcengine(modelId);
                 break;
@@ -14347,7 +14348,7 @@ Write it in the same language as the user's message (or the agent's reply if the
                     apiVersion: provider.isResponseAPI ? undefined : provider.apiVersion || '2024-08-01-preview',
                     // Use deployment-based URLs: {baseURL}/openai/deployments/{modelId}{path}?api-version={apiVersion}
                     useDeploymentBasedUrls: !provider.isResponseAPI,
-                    fetch: withResponsesMessageType(azureTestFetch(openaiNetworkFetch)),
+                    fetch: withResponsesMessageType(wrapFetchWithRefusedParams(modelId, azureTestFetch(openaiNetworkFetch))),
                 });
                 model = provider.isResponseAPI ? azure.responses(modelId) : azure.chat(modelId);
                 break;
@@ -14361,7 +14362,7 @@ Write it in the same language as the user's message (or the agent's reply if the
                     name: 'zai-coding-plan',
                     apiKey: provider.apiKey,
                     baseURL: zaiBaseURL,
-                    fetch: openaiNetworkFetch,
+                    fetch: wrapFetchWithRefusedParams(modelId, openaiNetworkFetch),
                 });
                 model = zai(modelId);
                 break;
@@ -14414,7 +14415,7 @@ Write it in the same language as the user's message (or the agent's reply if the
                     const openai = createOpenAI({
                         apiKey: provider.apiKey,
                         baseURL: provider.baseURL || undefined,
-                        fetch: openaiNetworkFetch,
+                        fetch: wrapFetchWithRefusedParams(modelId, openaiNetworkFetch),
                     });
                     model = openai(modelId);
                 }
@@ -14426,7 +14427,7 @@ Write it in the same language as the user's message (or the agent's reply if the
                     name: 'ollama',
                     apiKey: provider.apiKey || 'ollama',
                     baseURL: ollamaBaseURL,
-                    fetch: openaiNetworkFetch,
+                    fetch: wrapFetchWithRefusedParams(modelId, openaiNetworkFetch),
                 });
                 model = ollama(modelId);
                 break;
