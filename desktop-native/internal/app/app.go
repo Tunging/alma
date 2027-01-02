@@ -12,6 +12,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -588,11 +589,30 @@ func (a *App) fetchThreads() {
 	}()
 }
 
-func (a *App) loadModels(c *api.Client) {
+func (a *App) loadModels(c *api.Client) { a.loadModelsTry(c, 1) }
+
+// loadModelsTry is the nth read of the model list. One that failed is read
+// again, later each time, until it answers or another read starts: given up
+// on, the app had no model to offer until it was started again.
+func (a *App) loadModelsTry(c *api.Client, n int) {
 	seq := a.modelsFetchSeq.Add(1)
 	ms, err := c.Models(a.ctx)
 	if err != nil {
 		log.Printf("models: %v", err)
+		var refused *api.Error
+		if errors.As(err, &refused) && refused.Status < 500 {
+			return // it answered: asking again gets the same
+		}
+		time.AfterFunc(modelsRetryWait(n, false), func() {
+			if a.ctx != nil && a.ctx.Err() != nil {
+				return
+			}
+			a.onUI(func() {
+				if a.modelsFetchSeq.Load() == seq && (a.client == nil || a.client == c) {
+					go a.loadModelsTry(c, n+1)
+				}
+			})
+		})
 		return
 	}
 	a.update(func() {

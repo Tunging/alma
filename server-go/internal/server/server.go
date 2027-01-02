@@ -712,6 +712,7 @@ func New(cfg Config) *Server {
 			s.Archive.Observe(frame) // a deleted or incognito chat keeps no archive
 		}
 		s.inbox.threadEvent(frame)
+		s.chromeTurnOver(frame)
 	}
 	s.Threads.HiddenThread = s.lanes.Has    // after OnBroadcast: the orchestrator above hears a lane, no client does
 	s.Threads.LiveRooms = func() []string { // a room's members think in their lanes: it has no turn of its own
@@ -1478,6 +1479,14 @@ func New(cfg Config) *Server {
 				}
 			}
 			return s.automatedTurnModel(ctx, db, threadID, "PromptOptimize", preferred, threadModel)
+		},
+		ListModels: func(ctx context.Context) []string {
+			db := s.DB()
+			if db == nil {
+				return nil
+			}
+			ms, _ := enabledModelStrings(ctx, db)
+			return ms
 		},
 	}).Register(r)
 	(&livetranslate.Service{DB: s.DB, Gen: &toolgen.Service{DB: s.DB, Net: &providers.Streamer{DB: s.DB, ResolveSystemProxy: s.systemProxy}}}).Register(r) // G192

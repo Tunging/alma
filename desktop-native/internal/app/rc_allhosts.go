@@ -382,6 +382,7 @@ func (a *App) rcAllUnits() (units [][]lgFlatRow, hidden int) {
 	}
 	a.sb.flatBuf = flat
 	clear(flat[len(flat):cap(flat)])
+	a.sbFlatLink(flat)
 	return rcAllCap(flat, a.rcAllRank)
 }
 
@@ -469,14 +470,14 @@ func rcAllCap(flat []lgFlatRow, mark func(*lgFlatRow) rcAllMark) (units [][]lgFl
 // rcAllRow draws one row of a's section, as a's own list does.
 func (a *App) rcAllRow(c *ui.Context, p *theme.Palette, fr *lgFlatRow) {
 	_, _, _, denGap := p1DenRow()
-	guide := lgLeafGuideX(fr.leaf.baseDepth, denGap)
+	at := sbNestAt{line: fr.line, depth: fr.depth, gap: denGap}
 	switch fr.kind {
 	case lgFlatCmd:
 		a.lgCmdRow(c, p, fr.tree, leadNestIndent(fr.depth, denGap))
 	case lgFlatAgent:
-		a.lgAgentRow(c, p, fr.agent, leadNestIndent(fr.depth, denGap))
+		a.lgAgentRow(c, p, fr.agent, at)
 	case lgFlatHerdr:
-		a.lgHerdrSessionRow(c, p, fr.session, lgLeafIndent(fr.leaf.baseDepth, fr.leaf.sessDepth, denGap), guide, fr.leaf.last)
+		a.lgHerdrSessionRow(c, p, fr.session, at, fr.leaf)
 	default:
 		t := a.sbThread(fr.rowIdx)
 		if t == nil {
@@ -485,7 +486,7 @@ func (a *App) rcAllRow(c *ui.Context, p *theme.Palette, fr *lgFlatRow) {
 		g := a.sbGhostAt(fr.rowIdx)
 		b := a.sbmoSimpleRow(c, t.ID, g, false, func() {
 			if fr.isLeaf {
-				lgLeafGuide(c, p, guide, fr.leaf.last)
+				sbLeafGuide(c, p, at, fr.leaf, 0)
 			}
 			if g != nil {
 				a.sbGhostRow(c, g, func() { a.threadRow(c, p, t, false) })

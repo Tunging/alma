@@ -342,6 +342,7 @@ func (a *App) sbBotsGroups(c *ui.Context, p *theme.Palette) {
 				if row.Clicked() {
 					a.navigate(room.ThreadID)
 				}
+				row.ContextMenu(func(m *ui.Menu) { a.botRoomMenu(m, &room) }) // bots_room_menu.go
 				row.Children(func() {
 					ui.Box(c).Size(16, 16).Shrink(0).Justify(ui.Center).AlignItems(ui.Center).Children(func() {
 						ui.Icon(c, luHash).Size(13, 13).TextColor(p.MutedForeground.Alpha(0.75))

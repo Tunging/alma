@@ -61,6 +61,7 @@ type sbSimpleItem struct {
 	lgSess     *lgNestSession
 	lgIsLeaf   bool
 	lgLeafInfo lgLeafInfo
+	line       sbNestLine // sb_nest_line.go
 	fold       sbFoldRef // sidebar_fold.go
 }
 
